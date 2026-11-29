@@ -143,7 +143,8 @@ export function SignupForm({
   const [socialBusy, setSocialBusy] = useState<string | null>(null);
 
   const roleHome = role === "advertiser" ? "/advertiser/dashboard" : "/dashboard";
-  const explicitNext = next && next !== "/onboarding" ? next : "";
+  const explicitNext =
+    next && next !== "/onboarding" && next !== "/app" && next !== "/dashboard" ? next : "";
   const strength = passwordStrength(password);
 
   async function onSocial(provider: SignupSocial, label: string) {

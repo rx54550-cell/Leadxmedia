@@ -85,6 +85,13 @@ export const auth = betterAuth({
     provider: "pg",
     schema: { user, session, account, verification, twoFactor },
   }),
+  user: {
+    additionalFields: {
+      // CPA role drives post-login routing (publisher vs advertiser). Read-only from the client:
+      // the role is set by the signup action, never by a request body.
+      role: { type: "string", required: false, input: false },
+    },
+  },
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,

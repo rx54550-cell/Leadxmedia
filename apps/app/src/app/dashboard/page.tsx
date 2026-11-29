@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { OfferTable } from "@/components/dashboard/offer-table";
 import { int, pct, usd } from "@/lib/network-format";
 import { getSession } from "@/server/auth";
-import { listOffers, publisherOverview, recentConversions } from "@/server/network";
+import { EMPTY_OVERVIEW, listOffers, publisherOverview, recentConversions } from "@/server/network";
 
 export const metadata: Metadata = { title: "Dashboard" };
 export const dynamic = "force-dynamic";
@@ -48,11 +48,17 @@ export default async function DashboardPage() {
   const session = await getSession();
   if (!session) redirect("/login?next=%2Fdashboard");
 
-  const [stats, offers, conversions] = await Promise.all([
+  const [statsResult, offersResult, conversionsResult] = await Promise.allSettled([
     publisherOverview(session.user.id),
     listOffers({}, 6),
     recentConversions(session.user.id, 6),
   ]);
+  for (const result of [statsResult, offersResult, conversionsResult]) {
+    if (result.status === "rejected") console.error("[dashboard] query failed", result.reason);
+  }
+  const stats = statsResult.status === "fulfilled" ? statsResult.value : EMPTY_OVERVIEW;
+  const offers = offersResult.status === "fulfilled" ? offersResult.value : [];
+  const conversions = conversionsResult.status === "fulfilled" ? conversionsResult.value : [];
 
   return (
     <div className="space-y-7">

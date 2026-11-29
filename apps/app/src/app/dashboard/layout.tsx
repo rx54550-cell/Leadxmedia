@@ -5,7 +5,7 @@ import { DashboardSidebar } from "@/components/dashboard/sidebar";
 import { DashboardSignOut } from "@/components/dashboard/sign-out";
 import { usd } from "@/lib/network-format";
 import { getSession } from "@/server/auth";
-import { publisherOverview } from "@/server/network";
+import { EMPTY_OVERVIEW, publisherOverview } from "@/server/network";
 
 export const metadata: Metadata = {
   title: { default: "Publisher Dashboard", template: "%s · LeadXMedia" },
@@ -14,8 +14,15 @@ export const metadata: Metadata = {
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
   if (!session) redirect("/login?next=%2Fdashboard");
+  // Advertisers have their own workspace; never run the publisher queries for them.
+  if (session.user.role === "ADVERTISER") redirect("/advertiser/dashboard");
 
-  const stats = await publisherOverview(session.user.id);
+  let stats = EMPTY_OVERVIEW;
+  try {
+    stats = await publisherOverview(session.user.id);
+  } catch (error) {
+    console.error("[dashboard] publisherOverview failed", error);
+  }
   const name = session.user.name || session.user.email;
 
   return (

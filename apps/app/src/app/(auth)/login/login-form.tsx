@@ -62,7 +62,11 @@ export function LoginForm({
     }
     if (!twoFactor && (res.data as { twoFactorRedirect?: boolean } | null)?.twoFactorRedirect)
       return router.push(`/login?2fa=1&next=${encodeURIComponent(next)}`);
-    router.push(next);
+    const role = (res.data as { user?: { role?: string } } | null)?.user?.role;
+    const roleHome = role === "ADVERTISER" ? "/advertiser/dashboard" : "/dashboard";
+    // an explicit deep link (offer, statistics, invite) still wins; the plain dashboard is role-routed
+    const dest = next && next !== "/app" && next !== "/dashboard" ? next : roleHome;
+    router.push(dest);
     router.refresh();
   }
 

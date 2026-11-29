@@ -14,12 +14,19 @@ export default async function AdvertiserDashboardPage() {
   const session = await getSession();
   if (!session) redirect("/login?next=%2Fadvertiser%2Fdashboard");
 
-  const [me] = await db()
-    .select({ role: user.role })
-    .from(user)
-    .where(eq(user.id, session.user.id))
-    .limit(1);
-  if (me?.role !== "ADVERTISER") redirect("/dashboard");
+  let role: string | undefined;
+  try {
+    const [me] = await db()
+      .select({ role: user.role })
+      .from(user)
+      .where(eq(user.id, session.user.id))
+      .limit(1);
+    role = me?.role;
+  } catch (error) {
+    // A role lookup failure must not take the page down: show the empty advertiser shell instead.
+    console.error("[advertiser] role lookup failed", error);
+  }
+  if (role && role !== "ADVERTISER") redirect("/dashboard");
 
   const name = session.user.name || session.user.email;
 

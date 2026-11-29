@@ -27,7 +27,9 @@ export default async function LoginPage({
 }) {
   const sp = await searchParams;
   const h = await headers();
-  const next = safeNext(sp.next, "/app");
+  // Default is the role-neutral dashboard: its layout sends advertisers to /advertiser/dashboard.
+  // The form refines this to the role home once sign-in returns the user's role.
+  const next = safeNext(sp.next, "/dashboard");
   // a partner signing in to a program's portal sees that program's brand (partner-auth.ts)
   const p = await partnerProgram(next, h);
   const error = sp.error ? (OAUTH_ERROR[sp.error.toLowerCase()] ?? "Could not sign in. Try again.") : null;

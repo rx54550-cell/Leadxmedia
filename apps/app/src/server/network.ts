@@ -8,6 +8,7 @@ import {
   type CpaOfferType,
 } from "@leadxmedia/db";
 import { and, asc, desc, eq, ilike, sql, type SQL } from "drizzle-orm";
+import { tsz } from "./analytics";
 import { db, query } from "./db";
 
 /** Server-side offer filters. Every one of these becomes a real SQL predicate. */
@@ -86,6 +87,19 @@ export type PublisherOverview = {
   lifetimeCredited: number;
 };
 
+/** Zeroed figures so a database hiccup renders an empty dashboard instead of a 500. */
+export const EMPTY_OVERVIEW: PublisherOverview = {
+  todayEarnings: 0,
+  mtdEarnings: 0,
+  totalEarnings: 0,
+  todayClicks: 0,
+  totalClicks: 0,
+  totalConversions: 0,
+  pendingEarnings: 0,
+  balance: 0,
+  lifetimeCredited: 0,
+};
+
 const startOfUtcDay = () => {
   const n = new Date();
   return new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate()));
@@ -107,8 +121,8 @@ export async function publisherOverview(userId: string): Promise<PublisherOvervi
     pending: number;
   }>(sql`
     select
-      coalesce(sum(case when ${cpaConversion.status} = 'APPROVED' and ${cpaConversion.createdAt} >= ${today} then ${cpaConversion.payout} else 0 end), 0)::float8 as today,
-      coalesce(sum(case when ${cpaConversion.status} = 'APPROVED' and ${cpaConversion.createdAt} >= ${month} then ${cpaConversion.payout} else 0 end), 0)::float8 as mtd,
+      coalesce(sum(case when ${cpaConversion.status} = 'APPROVED' and ${cpaConversion.createdAt} >= ${tsz(today)} then ${cpaConversion.payout} else 0 end), 0)::float8 as today,
+      coalesce(sum(case when ${cpaConversion.status} = 'APPROVED' and ${cpaConversion.createdAt} >= ${tsz(month)} then ${cpaConversion.payout} else 0 end), 0)::float8 as mtd,
       coalesce(sum(case when ${cpaConversion.status} = 'APPROVED' then ${cpaConversion.payout} else 0 end), 0)::float8 as total,
       coalesce(sum(case when ${cpaConversion.status} = 'PENDING' then ${cpaConversion.payout} else 0 end), 0)::float8 as pending
     from ${cpaConversion}
@@ -116,7 +130,7 @@ export async function publisherOverview(userId: string): Promise<PublisherOvervi
   `);
   const [clicks] = await query<{ today: number; total: number; conversions: number }>(sql`
     select
-      count(*) filter (where ${cpaClick.createdAt} >= ${today})::int as today,
+      count(*) filter (where ${cpaClick.createdAt} >= ${tsz(today)})::int as today,
       count(*)::int as total,
       (select count(*)::int from ${cpaConversion} where ${cpaConversion.userId} = ${userId}) as conversions
     from ${cpaClick}
@@ -164,15 +178,15 @@ export async function dailyPerformance(userId: string, days = 7): Promise<DailyP
   tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
   const rows = await query<{ date: string; clicks: number; conversions: number; earnings: number }>(sql`
     with days as (
-      select generate_series(${start}::date, ${end}::date, interval '1 day')::date as day
+      select generate_series(${start.toISOString()}::date, ${end.toISOString()}::date, interval '1 day')::date as day
     ),
     clicks as (
       select (${cpaClick.createdAt} at time zone 'UTC')::date as day,
         count(*)::int as clicks
       from ${cpaClick}
       where ${cpaClick.userId} = ${userId}
-        and ${cpaClick.createdAt} >= ${start}
-        and ${cpaClick.createdAt} < ${tomorrow}
+        and ${cpaClick.createdAt} >= ${tsz(start)}
+        and ${cpaClick.createdAt} < ${tsz(tomorrow)}
       group by 1
     ),
     conversions as (
@@ -182,8 +196,8 @@ export async function dailyPerformance(userId: string, days = 7): Promise<DailyP
           as earnings
       from ${cpaConversion}
       where ${cpaConversion.userId} = ${userId}
-        and ${cpaConversion.createdAt} >= ${start}
-        and ${cpaConversion.createdAt} < ${tomorrow}
+        and ${cpaConversion.createdAt} >= ${tsz(start)}
+        and ${cpaConversion.createdAt} < ${tsz(tomorrow)}
       group by 1
     )
     select
