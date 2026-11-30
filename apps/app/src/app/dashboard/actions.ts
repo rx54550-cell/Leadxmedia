@@ -189,3 +189,57 @@ export async function requestPayoutAction(
   revalidatePath("/dashboard/payouts");
   return { ok: true, message: "Payout requested. We review requests within 24 hours." };
 }
+
+/** Approve an offer for publishers to promote. */
+export async function approveOfferAction(
+  _previous: OfferFormState,
+  formData: FormData,
+): Promise<OfferFormState> {
+  const session = await getSession();
+  if (!session) return { error: "Please sign in again." };
+  if (session.user.role !== "ADMIN") return { error: "Only admin can approve offers." };
+
+  const id = String(formData.get("id") ?? "");
+  if (!id) return { error: "Offer not found." };
+
+  try {
+    await db()
+      .update(cpaOffer)
+      .set({ isActive: true })
+      .where(eq(cpaOffer.id, id));
+  } catch (error) {
+    console.error("[dashboard] approve offer failed", error);
+    return { error: "Could not approve the offer. Please try again." };
+  }
+
+  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/offers");
+  return {};
+}
+
+/** Reject an offer, making it invisible to publishers. */
+export async function rejectOfferAction(
+  _previous: OfferFormState,
+  formData: FormData,
+): Promise<OfferFormState> {
+  const session = await getSession();
+  if (!session) return { error: "Please sign in again." };
+  if (session.user.role !== "ADMIN") return { error: "Only admin can reject offers." };
+
+  const id = String(formData.get("id") ?? "");
+  if (!id) return { error: "Offer not found." };
+
+  try {
+    await db()
+      .update(cpaOffer)
+      .set({ isActive: false })
+      .where(eq(cpaOffer.id, id));
+  } catch (error) {
+    console.error("[dashboard] reject offer failed", error);
+    return { error: "Could not reject the offer. Please try again." };
+  }
+
+  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/offers");
+  return {};
+}
