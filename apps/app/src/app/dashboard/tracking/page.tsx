@@ -5,6 +5,7 @@ import { appUrl } from "@/lib/app-url";
 import { getSession } from "@/server/auth";
 import { listOffers } from "@/server/network";
 import { CopyButton } from "../copy-button";
+import { recordClick } from "./actions";
 
 export const metadata: Metadata = { title: "Tracking" };
 export const dynamic = "force-dynamic";
@@ -12,29 +13,6 @@ export const dynamic = "force-dynamic";
 export default async function TrackingPage() {
   const session = await getSession();
   if (!session) redirect("/login?next=%2Fdashboard%2Ftracking");
-
-  if (session.user.role === "ADVERTISER") {
-    return (
-      <div className="space-y-4">
-        <h1 className="text-[22px] leading-7 font-semibold tracking-[-0.02em] text-[#0F172A]">Tracking</h1>
-        <div className="rounded-xl border border-[#E2E8F0] bg-white p-6">
-          <p className="text-[13px] font-medium text-[#334155]">
-            Tracking links belong to publisher accounts.
-          </p>
-          <p className="mt-1 text-[12px] text-[#64748B]">
-            Publishers create links for your offers from their dashboard. You can review your inventory and its
-            traffic from My Offers.
-          </p>
-          <Link
-            href="/dashboard/my-offers"
-            className="mt-4 inline-flex h-9 items-center justify-center rounded-lg bg-[#2563EB] px-4 text-[12px] font-semibold text-white hover:bg-[#1D4ED8]"
-          >
-            Go to My Offers
-          </Link>
-        </div>
-      </div>
-    );
-  }
 
   const offers = await listOffers({}, 50).catch((error) => {
     console.error("[tracking] offers failed", error);
@@ -57,11 +35,11 @@ export default async function TrackingPage() {
       {offers.length ? (
         <div className="space-y-2">
           {offers.map((offer) => {
-            const link = `${origin}/r/${session.user.id}?offer=${encodeURIComponent(offer.id)}`;
+            const link = `${origin}/track/${offer.id}?aff=${session.user.id}`;
             return (
               <div
                 key={offer.id}
-                className="flex flex-col gap-2 rounded-xl border border-[#E2E8F0] bg-white p-3 sm:flex-row sm:items-center sm:gap-3"
+                className="flex flex-col gap-2 rounded-xl border border-[#E2E8F0] bg-white p-3 sm:flex-col sm:flex-row sm:items-center sm:gap-3"
               >
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -70,9 +48,21 @@ export default async function TrackingPage() {
                       {offer.country} · {offer.device}
                     </span>
                   </div>
-                  <p className="mt-1 truncate font-mono text-[11px] text-[#64748B]">{link}</p>
+                  <p className="mt-1 truncate font-mono text-[11px] text-[#64748B]">
+                    {link}
+                  </p>
                 </div>
-                <CopyButton value={link} />
+
+                <div className="flex items-center gap-2">
+                  <CopyButton value={link} />
+                  <button
+                    onClick={() => recordClick({ offerId: offer.id, affiliate: session.user.id })}
+                    className="inline-flex h-8 items-center justify-center rounded-lg border border-primary bg-primary text-[11px] font-semibold text-white hover:bg-primary-hover"
+                    aria-label="Track click"
+                  >
+                    <small>Track</small>
+                  </button>
+                </div>
               </div>
             );
           })}
