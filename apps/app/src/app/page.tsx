@@ -18,7 +18,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { MarketingFooter, MarketingNav } from "@/components/marketing/chrome";
 import { currentUser } from "@/server/context";
-import { useTheme } from "@/components/theme";
 import { recordClick } from "@/app/dashboard/tracking/actions";
 
 export const metadata: Metadata = {
@@ -29,8 +28,6 @@ export const metadata: Metadata = {
 
 // The public site uses our custom dark theme variables so mobile chrome matches.
 export const viewport: Viewport = { themeColor: "#0F172A" };
-
-const { resolvedTheme } = useTheme();
 
 const primaryBtn =
   "inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-primary text-primary-fg hover:bg-primary-hover shadow-sm";
@@ -560,7 +557,7 @@ export default async function Home() {
   // Signed-in users keep the existing behaviour: straight to the dashboard.
   if (await currentUser()) redirect("/app");
 
-  const { resolvedTheme } = useTheme();
+  // Light theme always - useTheme moved to client component
 
   return (
     <div className="mark-hack min-h-dvh bg-card text-fg">
