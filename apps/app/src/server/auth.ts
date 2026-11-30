@@ -85,13 +85,6 @@ export const auth = betterAuth({
     provider: "pg",
     schema: { user, session, account, verification, twoFactor },
   }),
-  user: {
-    additionalFields: {
-      // CPA role drives post-login routing (publisher vs advertiser). Read-only from the client:
-      // the role is set by the signup action, never by a request body.
-      role: { type: "string", required: false, input: false },
-    },
-  },
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
@@ -153,6 +146,11 @@ export const auth = betterAuth({
   // Linking a Google or GitHub login to an existing account needs the provider to say the email is
   // verified (better-auth's default, no trusted providers), so nobody can claim an account by email.
   user: {
+    additionalFields: {
+      // CPA role drives post-login routing (publisher vs advertiser). Read-only from the client:
+      // the role is set by the signup action, never by a request body.
+      role: { type: "string", required: false, input: false },
+    },
     deleteUser: {
       enabled: true,
       // never leave a live program without an owner: refuse while teammates depend on this owner,

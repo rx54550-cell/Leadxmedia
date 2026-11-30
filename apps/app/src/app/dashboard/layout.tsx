@@ -1,83 +1,67 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { DashboardSidebar } from "@/components/dashboard/sidebar";
+import { BottomNav, TopNav } from "@/components/dashboard/dashboard-nav";
 import { DashboardSignOut } from "@/components/dashboard/sign-out";
-import { usd } from "@/lib/network-format";
 import { getSession } from "@/server/auth";
-import { EMPTY_OVERVIEW, publisherOverview } from "@/server/network";
 
 export const metadata: Metadata = {
-  title: { default: "Publisher Dashboard", template: "%s · LeadXMedia" },
+  title: { default: "Dashboard", template: "%s · LeadXMedia" },
 };
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
   if (!session) redirect("/login?next=%2Fdashboard");
-  // Advertisers have their own workspace; never run the publisher queries for them.
-  if (session.user.role === "ADVERTISER") redirect("/advertiser/dashboard");
 
-  let stats = EMPTY_OVERVIEW;
-  try {
-    stats = await publisherOverview(session.user.id);
-  } catch (error) {
-    console.error("[dashboard] publisherOverview failed", error);
-  }
-  const name = session.user.name || session.user.email;
+  // Advertisers and publishers share this shell; the page below renders the role's workspace.
+  const role = session.user.role ?? "PUBLISHER";
+  const name = session.user.name?.trim() || session.user.email || "Publisher";
+  const firstName = name.split(" ")[0] || name;
+  const initials = name
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("");
 
   return (
-    <div className="min-h-dvh bg-white text-[#0F172A] lg:grid lg:grid-cols-[240px_minmax(0,1fr)]">
-      <DashboardSidebar />
+    <div className="min-h-dvh bg-white text-[#0F172A]">
+      <header className="sticky top-0 z-30 border-b border-[#E2E8F0] bg-white">
+        <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-3 px-4 sm:px-6">
+          <Link href="/dashboard" className="flex shrink-0 items-center gap-2" aria-label="LeadXMedia dashboard">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#2563EB] text-[11px] font-bold tracking-[-0.06em] text-white">
+              LX
+            </span>
+            <span className="text-[15px] font-semibold tracking-[-0.02em] text-[#0F172A]">
+              LeadX<span className="font-normal text-[#64748B]">Media</span>
+            </span>
+          </Link>
 
-      <div className="flex min-w-0 flex-col">
-        <header className="sticky top-0 z-20 border-b border-[#E2E8F0] bg-white/95 backdrop-blur">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 lg:px-7">
-            <div className="min-w-0">
-              <p className="text-[11px] font-semibold tracking-[0.08em] text-[#94A3B8] uppercase">
-                Publisher dashboard
-              </p>
-              <p className="truncate text-[14px] font-semibold text-[#0F172A]">{name}</p>
-            </div>
-
-            <div className="flex items-center gap-4 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2">
-              <div>
-                <p className="text-[10px] font-semibold tracking-[0.08em] text-[#94A3B8] uppercase">Today</p>
-                <p className="text-[15px] font-semibold tabular-nums text-[#0F172A]">
-                  {usd(stats.todayEarnings)}
-                </p>
-              </div>
-              <span className="h-8 w-px bg-[#E2E8F0]" aria-hidden />
-              <div>
-                <p className="text-[10px] font-semibold tracking-[0.08em] text-[#94A3B8] uppercase">MTD</p>
-                <p className="text-[15px] font-semibold tabular-nums text-[#0F172A]">
-                  {usd(stats.mtdEarnings)}
-                </p>
-              </div>
-              <span className="h-8 w-px bg-[#E2E8F0]" aria-hidden />
-              <div>
-                <p className="text-[10px] font-semibold tracking-[0.08em] text-[#94A3B8] uppercase">Balance</p>
-                <p className="text-[15px] font-semibold tabular-nums text-[#2563EB]">{usd(stats.balance)}</p>
-              </div>
-            </div>
-
-            <div className="ml-auto flex items-center gap-2">
-              <Link
-                href="/dashboard/offers"
-                className="hidden rounded-lg bg-[#2563EB] px-3 py-1.5 text-[12px] font-semibold text-white hover:bg-[#1D4ED8] sm:inline-flex"
-              >
-                Browse offers
-              </Link>
-              <DashboardSignOut />
-            </div>
+          <div className="ml-3 min-w-0 flex-1">
+            <TopNav role={role} />
           </div>
-        </header>
 
-        <main className="min-w-0 flex-1 bg-white px-4 py-6 lg:px-7 lg:py-8">{children}</main>
+          <div className="ml-auto flex items-center gap-2 sm:gap-3">
+            <div className="hidden text-right sm:block">
+              <p className="max-w-[160px] truncate text-[12px] font-semibold text-[#0F172A]">{firstName}</p>
+              <p className="text-[10px] font-semibold tracking-[0.08em] text-[#64748B] uppercase">
+                {role === "ADVERTISER" ? "Advertiser" : role === "ADMIN" ? "Admin" : "Publisher"}
+              </p>
+            </div>
+            <span
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#EFF6FF] text-[11px] font-bold text-[#2563EB]"
+              aria-hidden
+            >
+              {initials || "LX"}
+            </span>
+            <DashboardSignOut />
+          </div>
+        </div>
+      </header>
 
-        <footer className="border-t border-[#E2E8F0] px-4 py-4 text-[11px] text-[#94A3B8] lg:px-7">
-          LeadXMedia CPA Network · All figures are read from the live database.
-        </footer>
-      </div>
+      <main className="mx-auto w-full max-w-7xl px-4 py-6 pb-24 sm:px-6 md:pb-10 lg:py-8">{children}</main>
+
+      <BottomNav role={role} />
     </div>
   );
 }

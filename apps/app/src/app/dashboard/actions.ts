@@ -1,0 +1,191 @@
+"use server";
+
+import {
+  CPA_PAYOUT_METHODS,
+  cpaOffer,
+  cpaPayoutRequest,
+  user,
+  type CpaPayoutMethod,
+} from "@leadxmedia/db";
+import { and, eq } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { createId } from "@/lib/id";
+import { usd } from "@/lib/network-format";
+import { getSession } from "@/server/auth";
+import { db } from "@/server/db";
+import { CATEGORY_TO_TYPE, OFFER_CATEGORIES } from "./offer-constants";
+
+export type OfferFormState = { error?: string };
+
+export type PayoutFormState = { error?: string; ok?: boolean; message?: string };
+
+const httpUrl = (value: string) => {
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:" ? url.toString() : null;
+  } catch {
+    return null;
+  }
+};
+
+const offerSchema = z.object({
+  name: z.string().trim().min(2, "Give the offer a name.").max(120),
+  payout: z.coerce.number().positive("Payout must be greater than $0.").max(100000),
+  category: z.enum(OFFER_CATEGORIES),
+  country: z.string().trim().min(2, "Enter a country code or All.").max(56),
+  trackingUrl: z
+    .string()
+    .trim()
+    .min(1, "Enter the tracking URL.")
+    .refine((value) => httpUrl(value) !== null, "Use a valid http(s) tracking URL."),
+  description: z.string().trim().max(500).optional().default(""),
+});
+
+function parseOffer(formData: FormData) {
+  return offerSchema.safeParse({
+    name: formData.get("name"),
+    payout: formData.get("payout"),
+    category: formData.get("category"),
+    country: formData.get("country") || "All",
+    trackingUrl: formData.get("trackingUrl"),
+    description: formData.get("description") ?? "",
+  });
+}
+
+function normaliseCountry(value: string) {
+  const trimmed = value.trim();
+  return /^all$/i.test(trimmed) ? "All" : trimmed.toUpperCase();
+}
+
+/** Create an offer owned by the signed-in advertiser. */
+export async function createOfferAction(
+  _previous: OfferFormState,
+  formData: FormData,
+): Promise<OfferFormState> {
+  const session = await getSession();
+  if (!session) return { error: "Please sign in again." };
+  if (session.user.role !== "ADVERTISER" && session.user.role !== "ADMIN")
+    return { error: "Only advertiser accounts can create offers." };
+
+  const parsed = parseOffer(formData);
+  if (!parsed.success)
+    return { error: parsed.error.issues[0]?.message ?? "Check the offer details and try again." };
+  const value = parsed.data;
+
+  try {
+    await db()
+      .insert(cpaOffer)
+      .values({
+        id: createId("off"),
+        name: value.name,
+        description: value.description ?? "",
+        payout: value.payout,
+        country: normaliseCountry(value.country),
+        type: CATEGORY_TO_TYPE[value.category],
+        advertiserName: session.user.name || session.user.email,
+        advertiserId: session.user.id,
+        trackingUrl: httpUrl(value.trackingUrl)!,
+        isActive: true,
+      });
+  } catch (error) {
+    console.error("[dashboard] create offer failed", error);
+    return { error: "Could not create the offer. Please try again." };
+  }
+
+  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/my-offers");
+  redirect("/dashboard/my-offers?created=1");
+}
+
+/** Update one of the advertiser's own offers. */
+export async function updateOfferAction(
+  _previous: OfferFormState,
+  formData: FormData,
+): Promise<OfferFormState> {
+  const session = await getSession();
+  if (!session) return { error: "Please sign in again." };
+  if (session.user.role !== "ADVERTISER" && session.user.role !== "ADMIN")
+    return { error: "Only advertiser accounts can edit offers." };
+
+  const id = String(formData.get("id") ?? "");
+  if (!id) return { error: "Offer not found." };
+  const parsed = parseOffer(formData);
+  if (!parsed.success)
+    return { error: parsed.error.issues[0]?.message ?? "Check the offer details and try again." };
+  const value = parsed.data;
+
+  try {
+    // Ownership is part of the predicate, so another advertiser's row is never touched.
+    const owned =
+      session.user.role === "ADMIN"
+        ? eq(cpaOffer.id, id)
+        : and(eq(cpaOffer.id, id), eq(cpaOffer.advertiserId, session.user.id));
+    const [row] = await db().select({ id: cpaOffer.id }).from(cpaOffer).where(owned).limit(1);
+    if (!row) return { error: "Offer not found." };
+
+    await db()
+      .update(cpaOffer)
+      .set({
+        name: value.name,
+        description: value.description ?? "",
+        payout: value.payout,
+        country: normaliseCountry(value.country),
+        type: CATEGORY_TO_TYPE[value.category],
+        trackingUrl: httpUrl(value.trackingUrl)!,
+      })
+      .where(owned);
+  } catch (error) {
+    console.error("[dashboard] update offer failed", error);
+    return { error: "Could not save the offer. Please try again." };
+  }
+
+  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/my-offers");
+  redirect("/dashboard/my-offers?updated=1");
+}
+
+/** Ask for the publisher's available balance to be paid out. */
+export async function requestPayoutAction(
+  _previous: PayoutFormState,
+  formData: FormData,
+): Promise<PayoutFormState> {
+  const session = await getSession();
+  if (!session) return { error: "Please sign in again." };
+  if (session.user.role === "ADVERTISER")
+    return { error: "Advertiser accounts do not receive publisher payouts." };
+
+  const amount = Number(formData.get("amount"));
+  const method = String(formData.get("method") ?? "PayPal");
+  if (!Number.isFinite(amount) || amount <= 0) return { error: "Enter an amount greater than $0.00." };
+  if (!CPA_PAYOUT_METHODS.includes(method as CpaPayoutMethod))
+    return { error: "Choose a payout method." };
+
+  const [wallet] = await db()
+    .select({ balance: user.balance })
+    .from(user)
+    .where(eq(user.id, session.user.id))
+    .limit(1);
+  const balance = Number(wallet?.balance ?? 0);
+  if (amount > balance) return { error: `You can request up to ${usd(balance)} right now.` };
+
+  try {
+    await db()
+      .insert(cpaPayoutRequest)
+      .values({
+        id: createId("prq"),
+        userId: session.user.id,
+        amount,
+        method: method as CpaPayoutMethod,
+        status: "PENDING",
+      });
+  } catch (error) {
+    console.error("[dashboard] payout request failed", error);
+    return { error: "Could not submit the payout request. Please try again." };
+  }
+
+  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/payouts");
+  return { ok: true, message: "Payout requested. We review requests within 24 hours." };
+}

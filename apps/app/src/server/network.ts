@@ -7,7 +7,7 @@ import {
   type CpaDevice,
   type CpaOfferType,
 } from "@leadxmedia/db";
-import { and, asc, desc, eq, ilike, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, sql, type SQL } from "drizzle-orm";
 import { tsz } from "./analytics";
 import { db, query } from "./db";
 
@@ -81,6 +81,7 @@ export type PublisherOverview = {
   totalEarnings: number;
   todayClicks: number;
   totalClicks: number;
+  todayConversions: number;
   totalConversions: number;
   pendingEarnings: number;
   balance: number;
@@ -94,6 +95,7 @@ export const EMPTY_OVERVIEW: PublisherOverview = {
   totalEarnings: 0,
   todayClicks: 0,
   totalClicks: 0,
+  todayConversions: 0,
   totalConversions: 0,
   pendingEarnings: 0,
   balance: 0,
@@ -119,12 +121,14 @@ export async function publisherOverview(userId: string): Promise<PublisherOvervi
     mtd: number;
     total: number;
     pending: number;
+    today_conversions: number;
   }>(sql`
     select
       coalesce(sum(case when ${cpaConversion.status} = 'APPROVED' and ${cpaConversion.createdAt} >= ${tsz(today)} then ${cpaConversion.payout} else 0 end), 0)::float8 as today,
       coalesce(sum(case when ${cpaConversion.status} = 'APPROVED' and ${cpaConversion.createdAt} >= ${tsz(month)} then ${cpaConversion.payout} else 0 end), 0)::float8 as mtd,
       coalesce(sum(case when ${cpaConversion.status} = 'APPROVED' then ${cpaConversion.payout} else 0 end), 0)::float8 as total,
-      coalesce(sum(case when ${cpaConversion.status} = 'PENDING' then ${cpaConversion.payout} else 0 end), 0)::float8 as pending
+      coalesce(sum(case when ${cpaConversion.status} = 'PENDING' then ${cpaConversion.payout} else 0 end), 0)::float8 as pending,
+      count(*) filter (where ${cpaConversion.createdAt} >= ${tsz(today)})::int as today_conversions
     from ${cpaConversion}
     where ${cpaConversion.userId} = ${userId}
   `);
@@ -150,6 +154,7 @@ export async function publisherOverview(userId: string): Promise<PublisherOvervi
     totalEarnings: Number(earnings?.total ?? 0),
     todayClicks: Number(clicks?.today ?? 0),
     totalClicks: Number(clicks?.total ?? 0),
+    todayConversions: Number(earnings?.today_conversions ?? 0),
     totalConversions: Number(clicks?.conversions ?? 0),
     pendingEarnings: Number(earnings?.pending ?? 0),
     balance: Number(wallet?.balance ?? 0),
@@ -244,6 +249,129 @@ export async function recentConversions(userId: string, limit = 8): Promise<Rece
     .orderBy(desc(cpaConversion.createdAt))
     .limit(limit);
   return rows;
+}
+
+export type OfferStat = {
+  clicks: number;
+  conversions: number;
+  earnings: number;
+};
+
+/**
+ * Clicks, conversions and approved earnings for a set of offers, keyed by offer id.
+ * Used by the dashboard's EPC/CR columns and the advertiser offer table; an offer with no
+ * traffic gets a zeroed entry so callers never have to invent a number.
+ */
+export async function offerStats(offerIds: string[]): Promise<Record<string, OfferStat>> {
+  if (!offerIds.length) return {};
+  const [clicks, conversions] = await Promise.all([
+    db()
+      .select({ offerId: cpaClick.offerId, n: sql<number>`count(*)::int` })
+      .from(cpaClick)
+      .where(inArray(cpaClick.offerId, offerIds))
+      .groupBy(cpaClick.offerId),
+    db()
+      .select({
+        offerId: cpaConversion.offerId,
+        n: sql<number>`count(*)::int`,
+        earnings: sql<number>`coalesce(sum(case when ${cpaConversion.status} = 'APPROVED' then ${cpaConversion.payout} else 0 end), 0)::float8`,
+      })
+      .from(cpaConversion)
+      .where(inArray(cpaConversion.offerId, offerIds))
+      .groupBy(cpaConversion.offerId),
+  ]);
+  const out: Record<string, OfferStat> = {};
+  for (const id of offerIds) out[id] = { clicks: 0, conversions: 0, earnings: 0 };
+  for (const row of clicks) out[row.offerId] = { ...out[row.offerId]!, clicks: Number(row.n) };
+  for (const row of conversions)
+    out[row.offerId] = {
+      ...out[row.offerId]!,
+      conversions: Number(row.n),
+      earnings: Number(row.earnings),
+    };
+  return out;
+}
+
+export type AdvertiserOverview = {
+  totalSpend: number;
+  activeOffers: number;
+  totalOffers: number;
+  totalClicks: number;
+  totalLeads: number;
+};
+
+/** Zeroed advertiser figures, for the same reason as EMPTY_OVERVIEW. */
+export const EMPTY_ADVERTISER_OVERVIEW: AdvertiserOverview = {
+  totalSpend: 0,
+  activeOffers: 0,
+  totalOffers: 0,
+  totalClicks: 0,
+  totalLeads: 0,
+};
+
+/** Advertiser roll-up: spend and traffic across every offer this account owns. */
+export async function advertiserOverview(userId: string): Promise<AdvertiserOverview> {
+  const [offers] = await db()
+    .select({
+      active: sql<number>`count(*) filter (where ${cpaOffer.isActive})::int`,
+      total: sql<number>`count(*)::int`,
+    })
+    .from(cpaOffer)
+    .where(eq(cpaOffer.advertiserId, userId));
+  const [spend] = await db()
+    .select({
+      total: sql<number>`coalesce(sum(case when ${cpaConversion.status} = 'APPROVED' then ${cpaConversion.payout} else 0 end), 0)::float8`,
+    })
+    .from(cpaConversion)
+    .innerJoin(cpaOffer, eq(cpaConversion.offerId, cpaOffer.id))
+    .where(eq(cpaOffer.advertiserId, userId));
+  const [clicks] = await db()
+    .select({ total: sql<number>`count(*)::int` })
+    .from(cpaClick)
+    .innerJoin(cpaOffer, eq(cpaClick.offerId, cpaOffer.id))
+    .where(eq(cpaOffer.advertiserId, userId));
+  const [leads] = await db()
+    .select({ total: sql<number>`count(*)::int` })
+    .from(cpaConversion)
+    .innerJoin(cpaOffer, eq(cpaConversion.offerId, cpaOffer.id))
+    .where(eq(cpaOffer.advertiserId, userId));
+  return {
+    totalSpend: Number(spend?.total ?? 0),
+    activeOffers: Number(offers?.active ?? 0),
+    totalOffers: Number(offers?.total ?? 0),
+    totalClicks: Number(clicks?.total ?? 0),
+    totalLeads: Number(leads?.total ?? 0),
+  };
+}
+
+export type AdvertiserOffer = typeof cpaOffer.$inferSelect & {
+  clicks: number;
+  leads: number;
+};
+
+/** Offers this advertiser owns, with click and lead counts for the table. */
+export async function advertiserOffers(userId: string): Promise<AdvertiserOffer[]> {
+  const rows = await db()
+    .select()
+    .from(cpaOffer)
+    .where(eq(cpaOffer.advertiserId, userId))
+    .orderBy(desc(cpaOffer.createdAt));
+  const stats = await offerStats(rows.map((row) => row.id));
+  return rows.map((row) => ({
+    ...row,
+    clicks: stats[row.id]?.clicks ?? 0,
+    leads: stats[row.id]?.conversions ?? 0,
+  }));
+}
+
+/** One owned offer, for the edit form. Null when it belongs to someone else. */
+export async function advertiserOffer(userId: string, offerId: string) {
+  const [row] = await db()
+    .select()
+    .from(cpaOffer)
+    .where(and(eq(cpaOffer.id, offerId), eq(cpaOffer.advertiserId, userId)))
+    .limit(1);
+  return row ?? null;
 }
 
 /** The publisher's latest payout requests, for the account page. */

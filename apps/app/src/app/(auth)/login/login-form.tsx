@@ -62,10 +62,10 @@ export function LoginForm({
     }
     if (!twoFactor && (res.data as { twoFactorRedirect?: boolean } | null)?.twoFactorRedirect)
       return router.push(`/login?2fa=1&next=${encodeURIComponent(next)}`);
-    const role = (res.data as { user?: { role?: string } } | null)?.user?.role;
-    const roleHome = role === "ADVERTISER" ? "/advertiser/dashboard" : "/dashboard";
-    // an explicit deep link (offer, statistics, invite) still wins; the plain dashboard is role-routed
-    const dest = next && next !== "/app" && next !== "/dashboard" ? next : roleHome;
+    // Both CPA roles land on /dashboard; that page renders the publisher or advertiser workspace.
+    // A deep link still wins, except links into the retired /app workspace.
+    const legacyApp = next === "/app" || next.startsWith("/app/");
+    const dest = next && next !== "/dashboard" && !legacyApp ? next : "/dashboard";
     router.push(dest);
     router.refresh();
   }

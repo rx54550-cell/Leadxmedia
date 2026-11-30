@@ -27,8 +27,7 @@ export default async function LoginPage({
 }) {
   const sp = await searchParams;
   const h = await headers();
-  // Default is the role-neutral dashboard: its layout sends advertisers to /advertiser/dashboard.
-  // The form refines this to the role home once sign-in returns the user's role.
+  // Default is the CPA dashboard, which renders the publisher or advertiser view from the account role.
   const next = safeNext(sp.next, "/dashboard");
   // a partner signing in to a program's portal sees that program's brand (partner-auth.ts)
   const p = await partnerProgram(next, h);
