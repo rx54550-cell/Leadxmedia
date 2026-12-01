@@ -1,501 +1,670 @@
-import React from "react";
 import {
   ArrowRight,
   BadgeCheck,
   Check,
-  Clock,
   Coins,
+  CreditCard,
   Globe,
-  MousePointerClick,
+  Menu,
   ShieldCheck,
-  Sparkles,
+  Star,
+  Target,
   TrendUp,
+  Trophy,
   Users,
   Wallet,
+  type Icon,
 } from "@leadxmedia/ui/icons";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { MarketingFooter, MarketingNav } from "@/components/marketing/chrome";
 import { currentUser } from "@/server/context";
-import { OffersSection } from "./offers-section";
 
 export const metadata: Metadata = {
-  title: "Earn More From Every Click",
+  title: "LeadXMedia — Turn Your Traffic Into Real Revenue",
   description:
-    "Join 12,000+ publishers earning daily from 4,800+ premium CPA offers. No experience needed. Get paid in 24 hours.",
+    "Join 48,000+ publishers worldwide. 2,400+ global CPA offers, $8.2M+ paid out, and weekly global payouts via Payoneer, Wise, Binance and PayPal.",
 };
 
-// The public site uses our custom dark theme variables so mobile chrome matches.
-export const viewport: Viewport = { themeColor: "#0F172A" };
+export const viewport: Viewport = { themeColor: "#FFFFFF" };
 
-const primaryBtn =
-  "inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-primary text-primary-fg hover:bg-primary-hover shadow-sm";
-const secondaryBtn =
-  "inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-border bg-card text-fg hover:border-primary hover:bg-primary-subtle";
+const NAV = [
+  { href: "/network", label: "Offers" },
+  { href: "/signup", label: "Advertisers" },
+  { href: "/#payouts", label: "Payouts" },
+  { href: "/login", label: "Login" },
+] as const;
 
-const STATS = [
-  { value: "12,000+", label: "Active publishers" },
-  { value: "4,800+", label: "Premium CPA offers" },
-  { value: "$4.2M", label: "Paid out every month" },
-  { value: "24 hrs", label: "Average payout speed" },
+const NUMBERS = [
+  { value: "$8.2M+", label: "Paid out to publishers" },
+  { value: "48,000+", label: "Active publishers" },
+  { value: "2,400+", label: "Global offers" },
+  { value: "4.9/5", label: "Publisher rating" },
+] as const;
+
+type Offer = {
+  name: string;
+  tag: string;
+  country: string;
+  flag: string;
+  payout: string;
+  epc: string;
+  icon: Icon;
+};
+
+const OFFERS: Offer[] = [
+  {
+    name: "iPhone 17 Sweepstakes",
+    tag: "Sweepstakes",
+    country: "USA",
+    flag: "🇺🇸",
+    payout: "$4.50",
+    epc: "$0.92",
+    icon: Star,
+  },
+  {
+    name: "Finance Lead",
+    tag: "Finance",
+    country: "UK",
+    flag: "🇬🇧",
+    payout: "$12.00",
+    epc: "$2.40",
+    icon: CreditCard,
+  },
+  {
+    name: "Crypto App Install",
+    tag: "Crypto",
+    country: "Global",
+    flag: "🌍",
+    payout: "$3.20",
+    epc: "$0.68",
+    icon: Coins,
+  },
+  {
+    name: "Gaming Offer",
+    tag: "Gaming",
+    country: "CA",
+    flag: "🇨🇦",
+    payout: "$2.80",
+    epc: "$0.55",
+    icon: Trophy,
+  },
+  {
+    name: "Dating App",
+    tag: "Dating",
+    country: "AU",
+    flag: "🇦🇺",
+    payout: "$3.80",
+    epc: "$0.74",
+    icon: Users,
+  },
+  {
+    name: "VPN Trial",
+    tag: "Software",
+    country: "DE",
+    flag: "🇩🇪",
+    payout: "$5.00",
+    epc: "$1.10",
+    icon: ShieldCheck,
+  },
 ];
 
+const REASONS = [
+  {
+    icon: Wallet,
+    title: "Global Weekly Payouts",
+    body: "Get paid every Monday via Payoneer, Wise, Binance & PayPal.",
+  },
+  {
+    icon: TrendUp,
+    title: "Highest EPC",
+    body: "Same offer, higher payout than other networks.",
+  },
+  {
+    icon: BadgeCheck,
+    title: "Dedicated Manager",
+    body: "Real human support, reply in under 1 hour.",
+  },
+] as const;
 
-// ── hero visual (dark-themed) ─────────────────────────────────────────
-function HeroVisual() {
-  const bars = [38, 52, 44, 66, 58, 82, 100];
-  const days = ["M", "T", "W", "T", "F", "S", "S"];
-  const rows = [
-    { id: "bc",
-    mark: "BC", name: "Business Card", geo: "US · Finance", payout: "$64.00" },
-    { id: "hi",
-    mark: "HI", name: "Home Insurance", geo: "US · Health", payout: "$48.00" },
-    { id: "sp",
-    mark: "SP", name: "Solar Savings", geo: "CA · Mobile App", payout: "$92.00" },
-  ];
+const PAYOUTS = [
+  { initials: "AM", name: "Alex M.", country: "USA", flag: "🇺🇸", amount: "$1,240", method: "Payoneer", time: "2 hours ago" },
+  { initials: "SL", name: "Sofia L.", country: "UK", flag: "🇬🇧", amount: "$890", method: "Wise", time: "5 hours ago" },
+  { initials: "DK", name: "Daniel K.", country: "Germany", flag: "🇩🇪", amount: "$640", method: "Binance", time: "1 day ago" },
+] as const;
 
+function Wordmark() {
   return (
-    <div
-      className="relative mx-auto w-full max-w-[500px] lg:max-w-none overflow-hidden bg-card text-fg aria-hidden"
-    >
-      <div
-        className="absolute -inset-8 -z-10 rounded-[40px] bg-[radial-gradient(60%_60%_at_55%_40%,#3B82F6_0%,rgba(255,255,255,0)_72%)]"
-      />
+    <span className="inline-flex items-center gap-2.5">
+      <span className="flex size-9 items-center justify-center rounded-[10px] bg-[#1D4ED8] text-[17px] font-bold text-white shadow-[0_6px_16px_-8px_rgba(29,78,216,0.9)]">
+        L
+      </span>
+      <span className="text-[19px] font-semibold tracking-[-0.03em] text-[#0B1A33]">
+        Lead<span className="text-[#1D4ED8]">XMedia</span>
+      </span>
+    </span>
+  );
+}
 
-      <div
-        className="relative rounded-2xl border border-border bg-card p-5 shadow-[0_36px_80px_-36px_rgba(15,23,42,0.32)] sm:p-6"
-      >
-        <div className="flex items-center justify-between">
-          <p className="text-[12.5px] font-semibold text-muted">Publisher dashboard</p>
-          <span
-            className="inline-flex items-center gap-1.5 rounded-full bg-primary-subtle text-primary"
+function Header() {
+  return (
+    <header className="sticky top-0 z-50 border-b border-[#EEF2F7] bg-white/95 backdrop-blur-md">
+      <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-4 px-5 sm:px-8">
+        <Link href="/" aria-label="LeadXMedia home" className="shrink-0">
+          <Wordmark />
+        </Link>
+
+        <nav className="hidden items-center gap-7 md:flex" aria-label="Main">
+          {NAV.map((item) => (
+            <Link
+              key={item.label}
+              href={item.href}
+              className="text-[13.5px] font-medium text-[#475569] transition-colors hover:text-[#0B1A33]"
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="flex items-center gap-2.5">
+          <Link
+            href="/signup"
+            className="inline-flex h-10 items-center rounded-xl bg-[#1D4ED8] px-5 text-[13px] font-semibold text-white shadow-[0_8px_20px_-12px_rgba(29,78,216,0.9)] transition-colors hover:bg-[#1E40AF]"
           >
-            <span className="size-1.5 rounded-full bg-primary" />
+            Join Free
+          </Link>
+
+          <details className="relative md:hidden">
+            <summary
+              aria-label="Open menu"
+              className="flex size-10 cursor-pointer list-none items-center justify-center rounded-xl border border-[#E2E8F0] bg-white text-[#0B1A33] hover:bg-[#F8FAFC] [&::-webkit-details-marker]:hidden"
+            >
+              <Menu size={18} />
+            </summary>
+            <div className="absolute top-12 right-0 z-50 w-56 rounded-xl border border-[#E2E8F0] bg-white p-2 shadow-[0_24px_50px_-24px_rgba(11,26,51,0.35)]">
+              {NAV.map((item) => (
+                <Link
+                  key={item.label}
+                  href={item.href}
+                  className="block rounded-lg px-3 py-2.5 text-[13px] font-medium text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0B1A33]"
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </div>
+          </details>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function EarningsChart() {
+  const days = ["M", "T", "W", "T", "F", "S", "S"];
+  return (
+    <div>
+      <svg viewBox="0 0 320 116" className="h-[112px] w-full" role="img" aria-label="Earnings trending up">
+        <defs>
+          <linearGradient id="hero-area" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#2563EB" stopOpacity="0.2" />
+            <stop offset="100%" stopColor="#2563EB" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M0 96 C24 92 38 82 58 84 C80 86 92 70 114 72 C136 74 150 56 172 58 C196 60 208 42 232 40 C256 38 272 24 294 18 C306 15 314 10 320 6 L320 116 L0 116 Z"
+          fill="url(#hero-area)"
+        />
+        <path
+          d="M0 96 C24 92 38 82 58 84 C80 86 92 70 114 72 C136 74 150 56 172 58 C196 60 208 42 232 40 C256 38 272 24 294 18 C306 15 314 10 320 6"
+          fill="none"
+          stroke="#2563EB"
+          strokeWidth="3"
+          strokeLinecap="round"
+        />
+        <circle cx="320" cy="6" r="4.5" fill="#fff" stroke="#2563EB" strokeWidth="3" />
+      </svg>
+      <div className="mt-1 flex gap-2">
+        {days.map((day, index) => (
+          <span key={index} className="flex-1 text-center text-[10px] font-medium text-[#94A3B8]">
+            {day}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function HeroCard() {
+  return (
+    <div className="relative mx-auto w-full max-w-[480px]">
+      <div className="absolute -inset-6 -z-10 rounded-[36px] bg-[radial-gradient(60%_60%_at_60%_40%,rgba(37,99,235,0.18),transparent_72%)]" />
+      <div className="rounded-2xl border border-[#E2E8F0] bg-white p-6 shadow-[0_40px_90px_-48px_rgba(11,26,51,0.45)]">
+        <div className="flex items-center justify-between">
+          <p className="text-[12px] font-semibold text-[#64748B]">Publisher Dashboard</p>
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5] px-2.5 py-1 text-[10.5px] font-semibold text-[#15803D]">
+            <span className="size-1.5 rounded-full bg-[#22C55E]" />
             Live
           </span>
         </div>
 
-        <div className="mt-4">
-          <p className="text-[12px] text-muted">Today's earnings</p>
-          <div className="mt-1 flex items-end gap-2.5">
-            <p className="text-[30px] leading-10 font-semibold tracking-[-0.04em] text-fg">
-              $1,284.50
+        <div className="mt-5 flex items-end justify-between gap-3">
+          <div>
+            <p className="text-[11px] font-medium tracking-[0.08em] text-[#94A3B8] uppercase">Today&apos;s Earnings</p>
+            <p className="mt-1 text-[38px] leading-none font-semibold tracking-[-0.04em] tabular-nums text-[#0B1A33]">
+              $1,240.50
             </p>
-            <span className="mb-1 inline-flex items-center gap-0.5 rounded-md bg-primary-subtle text-primary">
-              <TrendUp size={11} />
-              18.2%
-            </span>
           </div>
-        </div>
-
-        <div className="mt-5 flex h-24 items-end gap-2">
-          {bars.map((height, index) => (
-            <div key={index} className="flex h-full flex-1 flex-col justify-end">
-              <div
-                className="w-full rounded-t-[4px]"
-                style={{
-                  height: `${height}%`,
-                  background:
-                    index === bars.length - 1
-                      ? "linear-gradient(180deg,#3B82F6,#2563EB)"
-                      : "#3B82F6",
-                }}
-              />
-            </div>
-          ))}
-        </div>
-        <div className="mt-2 flex gap-2">
-          {days.map((day, index) => (
-            <span key={index} className="flex-1 text-center text-[10px] font-medium text-muted">
-              {day}
-            </span>
-          ))}
-        </div>
-
-        <div className="mt-5 border-t border-border pt-4">
-          <div className="flex items-center justify-between">
-            <p className="text-[11px] font-semibold tracking-wide text-muted uppercase">Top offers</p>
-            <p className="text-[11px] font-medium text-primary">This week</p>
-          </div>
-          <ul className="mt-2.5 space-y-2">
-            {rows.map((row) => (
-              <li key={row.name} className="flex items-center gap-3">
-                <span
-                  className="flex size-8 items-center justify-center rounded-lg bg-primary-subtle text-primary"
-                >
-                  {row.mark}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[12.5px] font-semibold text-fg">
-                    {row.name}
-                  </span>
-                  <span className="block truncate text-[10.5px] text-muted">{row.geo}</span>
-                </span>
-                <span className="text-[12px] font-semibold text-fg">{row.payout}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div
-          className="mt-4 flex items-center justify-between rounded-xl bg-primary-subtle px-3.5 py-2.5"
-        >
-          <span className="text-[11px] font-medium text-muted">Next payout · Tomorrow</span>
-          <span className="rounded-lg bg-primary px-3 py-1.5 text-[10.5px] font-semibold text-primary">
-            Withdraw
+          <span className="inline-flex items-center gap-1 rounded-lg bg-[#F0FDF4] px-2 py-1 text-[11px] font-semibold text-[#16A34A]">
+            <TrendUp size={12} />
+            +18.2%
           </span>
         </div>
 
-        <div
-          className="absolute -top-5 -right-2 z-10 hidden w-[172px] rounded-xl border-border bg-card p-3.5 shadow-[0_20px_44px_-22px_rgba(15,23,42,0.32)] sm:block"
-        >
-          <div className="flex items-center gap-2">
-            <span className="flex size-6 items-center justify-center rounded-full bg-primary-subtle text-primary">
-              <BadgeCheck size={14} />
-            </span>
-            <span className="text-[10.5px] font-semibold text-muted">Payout sent</span>
-          </div>
-          <p className="mt-1.5 text-[19px] font-semibold tracking-[-0.02em] text-fg">$842.00</p>
-          <p className="text-[10.5px] text-muted">Arrived in 22 hours</p>
+        <div className="mt-5">
+          <EarningsChart />
         </div>
 
-        <div
-          className="absolute -bottom-6 -left-2 z-10 hidden items-center gap-3 rounded-xl border-border bg-card px-4 py-3 shadow-[0_20px_44px_-22px_rgba(15,23,42,0.32)] sm:flex"
-        >
-          <span className="flex size-8 items-center justify-center rounded-lg bg-primary-subtle text-primary">
-            <TrendUp size={16} />
-          </span>
-          <span>
-            <span className="block text-[10.5px] font-medium text-muted">
-              Avg. EPC this week
-            </span>
-            <span className="block text-[14px] font-semibold text-fg">
-              $1.84 <span className="text-[10.5px] font-semibold text-primary">+12.4%</span>
-            </span>
+        <div className="mt-5 flex items-center justify-between border-t border-[#F1F5F9] pt-4">
+          <div>
+            <p className="text-[10px] font-medium tracking-[0.08em] text-[#94A3B8] uppercase">Next global payout</p>
+            <p className="mt-0.5 text-[13px] font-semibold text-[#0B1A33]">Friday · Payoneer</p>
+          </div>
+          <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#EFF6FF] px-2.5 py-1.5 text-[10.5px] font-semibold text-[#1D4ED8]">
+            <Wallet size={12} />
+            Weekly
           </span>
         </div>
       </div>
 
-      <div
-        className="absolute -bottom-5 -right-5 z-10 hidden rounded-lg border-border bg-card p-4 text-sm shadow-[0_20px_44px_-22px_rgba(15,23,42,0.32)] sm:flex items-center gap-2"
-      >
-        <span className="rounded-full bg-primary-subtle text-primary size-6">
+      <div className="absolute -top-4 -right-3 hidden items-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-3 py-2 shadow-[0_18px_40px_-26px_rgba(11,26,51,0.4)] sm:flex">
+        <span className="flex size-7 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#1D4ED8]">
           <BadgeCheck size={14} />
         </span>
         <span>
-          <span className="block text-[10.5px] font-medium text-muted">
-            Payout sent
-          </span>
-          <span className="block text-[13px] font-semibold text-fg">$842.00</span>
+          <span className="block text-[10px] font-medium text-[#94A3B8]">Payout sent</span>
+          <span className="block text-[12px] font-semibold text-[#0B1A33]">$842.00</span>
         </span>
       </div>
     </div>
   );
 }
 
-// ── Dashboard section ───────────────────────────────────────────────────
-function DashboardSection() {
-  const stats = [
-    { label: "Total Clicks", value: "1,234", icon: MousePointerClick, bg: "primary" },
-    { label: "Total Leads", value: "456", icon: Check, bg: "primary" },
-    { label: "Earnings", value: "$4,200.00", icon: Coins, bg: "primary" },
-    { label: "EPC", value: "$3.42", icon: Sparkles, bg: "primary" },
-  ];
-
+function Hero() {
   return (
-    <section className="mx-auto max-w-[1200px] px-5 py-12 sm:px-8 lg:py-20">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4 gap-4">
-        {stats.map((stat) => (
-          <div
-            key={stat.label}
-            className="rounded-xl bg-card border border-muted p-4 flex flex-col items-start gap-2"
-          >
-            <div className="w-8 h-8 rounded-lg bg-primary-subtle text-primary flex items-center justify-center">
-              <stat.icon className="size-4" />
-            </div>
-            <h3 className="text-[12px] font-medium text-muted uppercase">{stat.label}</h3>
-            <p className="text-[24px] font-semibold text-fg">{stat.value}</p>
+    <section className="relative overflow-hidden bg-white">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-y-0 right-0 hidden w-1/2 opacity-[0.5] lg:block"
+        style={{
+          backgroundImage:
+            "linear-gradient(#EEF2F7 1px, transparent 1px), linear-gradient(90deg, #EEF2F7 1px, transparent 1px)",
+          backgroundSize: "56px 56px",
+          maskImage: "radial-gradient(70% 70% at 70% 40%, #000 30%, transparent 75%)",
+          WebkitMaskImage: "radial-gradient(70% 70% at 70% 40%, #000 30%, transparent 75%)",
+        }}
+      />
+      <div className="relative mx-auto grid max-w-[1200px] items-center gap-14 px-5 pt-14 pb-16 sm:px-8 lg:grid-cols-[1.06fr_0.94fr] lg:pt-20 lg:pb-24">
+        <div>
+          <span className="inline-flex items-center gap-2 rounded-full border border-[#DBEAFE] bg-[#EFF6FF] px-3 py-1.5 text-[11px] font-semibold tracking-[0.06em] text-[#1D4ED8] uppercase">
+            <Globe size={13} />
+            Global Performance Network
+          </span>
+          <h1 className="mt-6 text-[40px] leading-[1.04] font-semibold tracking-[-0.045em] text-[#0B1A33] sm:text-[56px] lg:text-[64px]">
+            Turn Your Traffic Into <span className="text-[#1D4ED8]">Real Revenue</span>
+          </h1>
+          <p className="mt-6 max-w-[540px] text-[16px] leading-8 text-[#475569] sm:text-[17px]">
+            Trusted by 48,000+ publishers worldwide. $8.2M+ paid out. Weekly global payouts.
+          </p>
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <Link
+              href="/signup"
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] px-7 text-[14px] font-semibold text-white shadow-[0_18px_36px_-18px_rgba(29,78,216,0.75)] transition-colors hover:bg-[#1E40AF]"
+            >
+              Start Earning Free
+              <ArrowRight size={16} />
+            </Link>
+            <Link
+              href="/network"
+              className="inline-flex h-12 items-center justify-center rounded-xl border border-[#E2E8F0] bg-white px-7 text-[14px] font-semibold text-[#0B1A33] transition-colors hover:border-[#CBD5E1] hover:bg-[#F8FAFC]"
+            >
+              Explore Offers
+            </Link>
           </div>
-        ))}
-      </div>
-
-      <div className="mt-6 grid grid-cols-2 gap-4">
-        <div className="rounded-2xl bg-card border border-muted p-6">
-          <h3 className="text-[14px] font-semibold text-fg mb-3">Niche Earnings Chart</h3>
-          <div className="h-32 rounded-xl bg-primary-subtle overflow-hidden">
-            <div
-              className="absolute inset-0 bg-gradient-to-b from-primary via-primary-400 to-primary-200"
-              style={{ height: "50%" }}
-            />
+          <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 text-[12.5px] font-medium text-[#64748B]">
+            <span className="inline-flex items-center gap-1.5">
+              <Check size={14} className="text-[#16A34A]" />
+              Free to join
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Check size={14} className="text-[#16A34A]" />
+              No minimum traffic
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Check size={14} className="text-[#16A34A]" />
+              Instant access
+            </span>
           </div>
         </div>
 
-        <div className="rounded-2xl bg-card border border-muted p-6">
-          <h3 className="text-[14px] font-semibold text-fg mb-3">Top Offers This Week</h3>
-          <ul className="space-y-2 text-[12px] text-muted">
-            <li className="flex items-center gap-2">
-              <span className="size-5 rounded-full bg-primary-subtle text-primary" />
-              Premium Business Card - $64.00 payout
-            </li>
-            <li className="flex items-center gap-2">
-              <span className="size-5 rounded-full bg-primary-subtle text-primary" />
-              Home Insurance Quote - $48.00 payout
-            </li>
-            <li className="flex items-center gap-2">
-              <span className="size-5 rounded-full bg-primary-subtle text-primary" />
-              Solar Savings Plan - $92.00 payout
-            </li>
-          </ul>
+        <HeroCard />
+      </div>
+    </section>
+  );
+}
+
+function TrustBar() {
+  return (
+    <section className="border-y border-[#EEF2F7] bg-white">
+      <div className="mx-auto grid max-w-[1200px] grid-cols-2 gap-3 px-5 py-8 sm:px-8 sm:gap-4 lg:grid-cols-4">
+        {NUMBERS.map((item) => (
+          <div key={item.label} className="rounded-2xl border border-[#E2E8F0] bg-white px-5 py-6 text-center">
+            <p className="text-[26px] font-semibold tracking-[-0.03em] tabular-nums text-[#0B1A33] sm:text-[30px]">
+              {item.value}
+            </p>
+            <p className="mt-1 text-[12px] font-medium text-[#64748B]">{item.label}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Offers() {
+  return (
+    <section id="offers" className="scroll-mt-20 bg-white">
+      <div className="mx-auto max-w-[1200px] px-5 py-16 sm:px-8 lg:py-24">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h2 className="text-[28px] leading-tight font-semibold tracking-[-0.03em] text-[#0B1A33] sm:text-[36px]">
+              Top Paying Offers This Week
+            </h2>
+            <p className="mt-2 max-w-[520px] text-[14px] leading-6 text-[#64748B]">
+              Hand-picked campaigns across the highest-converting verticals, verified daily.
+            </p>
+          </div>
+          <Link
+            href="/network"
+            className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#1D4ED8] hover:text-[#1E40AF]"
+          >
+            View all offers
+            <ArrowRight size={14} />
+          </Link>
+        </div>
+
+        <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {OFFERS.map((offer) => {
+            const OfferIcon = offer.icon;
+            return (
+              <article
+                key={offer.name}
+                className="group flex flex-col overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-[0_1px_2px_rgba(11,26,51,0.04)] transition duration-200 hover:-translate-y-0.5 hover:border-[#CBD5E1] hover:shadow-[0_28px_60px_-32px_rgba(11,26,51,0.38)]"
+              >
+                <div className="relative flex h-36 items-center justify-center overflow-hidden bg-[#0B1A33]">
+                  <div className="absolute inset-0 bg-[radial-gradient(85%_90%_at_72%_18%,#1D4ED8_0%,transparent_62%)] opacity-80" />
+                  <div
+                    aria-hidden
+                    className="absolute inset-0 opacity-[0.14]"
+                    style={{
+                      backgroundImage:
+                        "linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)",
+                      backgroundSize: "28px 28px",
+                    }}
+                  />
+                  <OfferIcon className="relative size-11 text-white" strokeWidth={1.6} />
+                  <span className="absolute top-4 left-4 rounded-full bg-white/10 px-2.5 py-1 text-[9.5px] font-semibold tracking-[0.12em] text-white/75 uppercase backdrop-blur">
+                    {offer.tag}
+                  </span>
+                  <span className="absolute top-4 right-4 inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[10.5px] font-semibold text-[#0B1A33] shadow-sm">
+                    <span aria-hidden>{offer.flag}</span>
+                    {offer.country}
+                  </span>
+                </div>
+
+                <div className="flex flex-1 flex-col p-5">
+                  <h3 className="text-[15px] font-semibold text-[#0B1A33]">{offer.name}</h3>
+                  <div className="mt-4 flex items-end justify-between gap-3">
+                    <div>
+                      <p className="text-[10px] font-semibold tracking-[0.1em] text-[#94A3B8] uppercase">Payout</p>
+                      <p className="mt-0.5 text-[27px] leading-none font-semibold tracking-[-0.035em] text-[#16A34A]">
+                        {offer.payout}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-[10px] font-semibold tracking-[0.1em] text-[#94A3B8] uppercase">EPC</p>
+                      <p className="mt-0.5 text-[15px] font-semibold tabular-nums text-[#0B1A33]">{offer.epc}</p>
+                    </div>
+                  </div>
+                  <Link
+                    href="/signup"
+                    className="mt-5 inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-[#E2E8F0] text-[13px] font-semibold text-[#0B1A33] transition-colors hover:border-[#0B1A33] hover:bg-[#0B1A33] hover:text-white"
+                  >
+                    Get Link
+                    <ArrowRight size={14} />
+                  </Link>
+                </div>
+              </article>
+            );
+          })}
         </div>
       </div>
     </section>
   );
 }
 
-// ── steps, points ───────────────────────────────────────────────────────
-const STEPS = [
-  {
-    icon: Users,
-    title: "Create your free account",
-    body: "Two minutes, no credit card and no experience needed. Tell us how you drive traffic and you're in.",
-  },
-  {
-    icon: MousePointerClick,
-    title: "Grab your affiliate link",
-    body: "Pick from 4,800+ direct offers, generate a tracked link in one click and start sending traffic today.",
-  },
-  {
-    icon: Wallet,
-    title: "Get paid in 24 hours",
-    body: "Choose daily, weekly or on-demand payouts. Withdraw to bank, PayPal, Wise or crypto with no hidden fees.",
-  },
-];
-
-const PUBLISHER_POINTS = [
-  "4,800+ direct offers across 12 verticals",
-  "Instant approval on most offers",
-  "Daily, weekly or on-demand payouts",
-  "Real-time clicks, conversions and EPC",
-];
-
-const ADVERTISER_POINTS = [
-  "Fraud-screened, verified publisher network",
-  "CPA, CPL and revshare models",
-  "Real-time conversion postbacks",
-  "Dedicated affiliate manager",
-];
-
-// ── main ────────────────────────────────────────────────────────────────
-export default async function Home() {
-  // Signed-in users keep the existing behaviour: straight to the dashboard.
-  if (await currentUser()) redirect("/app");
-
-  // Light theme always - useTheme moved to client component
-
+function WhyUs() {
   return (
-    <div className="mark-hack min-h-dvh bg-card text-fg">
-      <MarketingNav />
+    <section id="why" className="scroll-mt-20 border-y border-[#EEF2F7] bg-[#FAFBFC]">
+      <div className="mx-auto max-w-[1200px] px-5 py-16 sm:px-8 lg:py-24">
+        <div className="max-w-[640px]">
+          <h2 className="text-[28px] leading-tight font-semibold tracking-[-0.03em] text-[#0B1A33] sm:text-[36px]">
+            Why Publishers Choose LeadXMedia
+          </h2>
+          <p className="mt-2 text-[14px] leading-6 text-[#64748B]">
+            Built for serious performance marketers who want clean tracking, real payouts and a team that answers.
+          </p>
+        </div>
 
-      <main>
-        {/* ── Hero ─────────────────────────────────────────────────────── */}
-        <section className="relative overflow-hidden">
-          <div className="mx-auto grid max-w-[1200px] items-center gap-16 px-5 pt-16 pb-20 sm:px-8 lg:grid-cols-[1.05fr_0.95fr] lg:gap-12 lg:pt-24 lg:pb-28">
-            <div>
-              <span className="inline-flex items-center gap-2 rounded-full border border-primary-subtle bg-primary-subtle px-3 py-1.5 text-[12px] font-semibold text-primary">
-                <Sparkles size={13} />
-                Premium CPA network · 4,800+ live offers
-              </span>
-
-              <h1 className="mt-6 text-[44px] leading-[1.04] font-semibold tracking-[-0.045em] text-fg sm:text-[58px] lg:text-[64px]">
-                Earn More From
-                <br />
-                <span className="underline decoration-primary decoration-[6px] underline-offset-[10px]">
-                  Every Click
+        <div className="mt-8 grid gap-4 md:grid-cols-3">
+          {REASONS.map((reason) => {
+            const ReasonIcon = reason.icon;
+            return (
+              <div key={reason.title} className="rounded-2xl border border-[#E2E8F0] bg-white p-7">
+                <span className="flex size-11 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#1D4ED8]">
+                  <ReasonIcon size={20} />
                 </span>
-                .
-              </h1>
-
-              <p className="mt-7 max-w-[54ch] text-[15px] leading-7 text-muted sm:text-[16px]">
-                Join 12,000+ publishers earning daily from 4,800+ premium CPA offers. No experience needed. Get
-                paid in 24 hours.
-              </p>
-
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <Link href="/signup" className={primaryBtn}>
-                  Start Earning — It's Free
-                  <ArrowRight size={16} />
-                </Link>
-                <Link href="/network" className={secondaryBtn}>
-                  Browse Offers
-                </Link>
+                <h3 className="mt-5 text-[17px] font-semibold text-[#0B1A33]">{reason.title}</h3>
+                <p className="mt-2 text-[13.5px] leading-6 text-[#64748B]">{reason.body}</p>
               </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
 
-              <ul className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] font-medium text-muted">
-                {["Free to join", "No experience needed", "Paid in 24 hours"].map((item) => (
-                  <li key={item} className="flex items-center gap-1.5">
-                    <Check size={14} className="text-primary" />
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <HeroVisual />
+function RecentPayouts() {
+  return (
+    <section id="payouts" className="scroll-mt-20 bg-white">
+      <div className="mx-auto max-w-[1200px] px-5 py-16 sm:px-8 lg:py-24">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h2 className="text-[28px] leading-tight font-semibold tracking-[-0.03em] text-[#0B1A33] sm:text-[36px]">
+              Recent Payouts - Real People, Real Money
+            </h2>
+            <p className="mt-2 text-[14px] leading-6 text-[#64748B]">
+              A live look at publishers getting paid this week.
+            </p>
           </div>
-        </section>
+          <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[#DCFCE7] bg-[#F0FDF4] px-3 py-1.5 text-[11px] font-semibold text-[#15803D]">
+            <span className="size-1.5 rounded-full bg-[#22C55E]" />
+            Verified payouts
+          </span>
+        </div>
 
-        {/* ── Offers ───────────────────────────────────────────────────── */}
-        <OffersSection />
-
-        {/* ── How it works ─────────────────────────────────────────────── */}
-        <section className="border-y border-border bg-card">
-          <div className="mx-auto max-w-[1200px] px-5 py-20 sm:px-8 lg:py-24">
-            <div className="max-w-[52ch]">
-              <p className="text-[12px] font-semibold tracking-[0.14em] text-primary uppercase">How it works</p>
-              <h2 className="mt-3 text-[32px] leading-[1.1] font-semibold tracking-[-0.04em] text-fg sm:text-[40px]">
-                From sign-up to payout in three steps
-              </h2>
+        <div className="mt-8 overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white">
+          {PAYOUTS.map((payout, index) => (
+            <div
+              key={payout.name}
+              className={`flex flex-wrap items-center gap-x-4 gap-y-3 px-5 py-5 sm:flex-nowrap sm:gap-5 sm:px-7 ${
+                index < PAYOUTS.length - 1 ? "border-b border-[#F1F5F9]" : ""
+              }`}
+            >
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#0B1A33] text-[11px] font-semibold text-white">
+                {payout.initials}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-[13.5px] font-semibold text-[#0B1A33]">
+                  {payout.name}
+                  <span className="ml-2 font-normal text-[#64748B]">
+                    {payout.flag} {payout.country}
+                  </span>
+                </p>
+                <p className="mt-0.5 text-[12px] text-[#94A3B8]">
+                  {payout.method} · {payout.time}
+                </p>
+              </div>
+              <p className="text-[18px] font-semibold tabular-nums text-[#16A34A]">{payout.amount}</p>
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#F0FDF4] px-2.5 py-1 text-[10.5px] font-semibold text-[#15803D]">
+                <BadgeCheck size={12} />
+                Verified
+              </span>
             </div>
-            <ol className="mt-10 grid gap-5 md:grid-cols-3">
-              {STEPS.map((step, index) => (
-                <li key={step.title} className="rounded-2xl border border-border bg-card p-6">
-                  <div className="flex items-center justify-between">
-                    <span className="flex size-10 items-center justify-center rounded-xl bg-primary-subtle text-primary">
-                      <step.icon size={19} />
-                    </span>
-                    <span className="text-[13px] font-semibold text-primary">0{index + 1}</span>
-                  </div>
-                  <h3 className="mt-5 text-[16px] font-semibold text-fg">{step.title}</h3>
-                  <p className="mt-2 text-[13.5px] leading-6 text-muted">{step.body}</p>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function FinalCta() {
+  return (
+    <section id="join" className="scroll-mt-20 bg-white">
+      <div className="mx-auto max-w-[1200px] px-5 pb-16 sm:px-8 lg:pb-24">
+        <div className="relative overflow-hidden rounded-3xl bg-[#0B1A33] px-6 py-14 text-center sm:px-12 sm:py-20">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(70%_80%_at_50%_0%,rgba(37,99,235,0.4),transparent_65%)]"
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 opacity-[0.07]"
+            style={{
+              backgroundImage:
+                "linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)",
+              backgroundSize: "44px 44px",
+            }}
+          />
+          <h2 className="relative mx-auto max-w-[760px] text-[30px] leading-[1.12] font-semibold tracking-[-0.035em] text-white sm:text-[44px]">
+            Ready To Start Earning? Join 48,000+ Publishers Today
+          </h2>
+          <p className="relative mx-auto mt-4 max-w-[520px] text-[14px] leading-7 text-white/70">
+            Free to join. Pick your offers, grab your links, and get paid every week.
+          </p>
+          <Link
+            href="/signup"
+            className="relative mt-8 inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-white px-7 text-[14px] font-semibold text-[#0B1A33] transition-colors hover:bg-[#F1F5F9]"
+          >
+            Join Free in 30 Seconds
+            <ArrowRight size={16} />
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const FOOTER_COLS = [
+  {
+    title: "Network",
+    links: [
+      { href: "/network", label: "Offers" },
+      { href: "/#why", label: "Why LeadXMedia" },
+      { href: "/#payouts", label: "Recent payouts" },
+      { href: "/blog", label: "Blog" },
+    ],
+  },
+  {
+    title: "Account",
+    links: [
+      { href: "/signup", label: "Create account" },
+      { href: "/login", label: "Log in" },
+      { href: "/partners", label: "Partner portal" },
+    ],
+  },
+  {
+    title: "Company",
+    links: [
+      { href: "mailto:hello@leadx.media", label: "Contact" },
+      { href: "/network", label: "Browse offers" },
+      { href: "/signup", label: "Advertise with us" },
+    ],
+  },
+] as const;
+
+function Footer() {
+  return (
+    <footer className="border-t border-[#EEF2F7] bg-white">
+      <div className="mx-auto grid max-w-[1200px] gap-10 px-5 py-14 sm:px-8 md:grid-cols-[1.4fr_repeat(3,1fr)]">
+        <div>
+          <Link href="/" aria-label="LeadXMedia home">
+            <Wordmark />
+          </Link>
+          <p className="mt-4 max-w-[34ch] text-[13px] leading-6 text-[#64748B]">
+            A premium CPA network for publishers and advertisers who care about clean traffic, real payouts
+            and same-day reporting.
+          </p>
+          <Link
+            href="/signup"
+            className="mt-5 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#1D4ED8] hover:text-[#1E40AF]"
+          >
+            Start earning today
+            <ArrowRight size={14} />
+          </Link>
+        </div>
+        {FOOTER_COLS.map((col) => (
+          <div key={col.title}>
+            <p className="text-[11px] font-semibold tracking-[0.08em] text-[#0B1A33] uppercase">{col.title}</p>
+            <ul className="mt-4 space-y-2.5">
+              {col.links.map((link) => (
+                <li key={link.label}>
+                  <Link href={link.href} className="text-[13px] text-[#64748B] hover:text-[#0B1A33]">
+                    {link.label}
+                  </Link>
                 </li>
               ))}
-            </ol>
+            </ul>
           </div>
-        </section>
+        ))}
+      </div>
+      <div className="border-t border-[#EEF2F7]">
+        <div className="mx-auto flex max-w-[1200px] flex-col gap-2 px-5 py-6 text-[12px] text-[#94A3B8] sm:flex-row sm:items-center sm:justify-between sm:px-8">
+          <p>© 2026 LeadXMedia. All Rights Reserved.</p>
+          <p className="flex items-center gap-1.5">
+            <span className="size-1.5 rounded-full bg-[#1D4ED8]" aria-hidden />
+            Built for performance marketers
+          </p>
+        </div>
+      </div>
+    </footer>
+  );
+}
 
-        {/* ── Two audiences ────────────────────────────────────────────── */}
-        <section className="mx-auto max-w-[1200px] px-5 py-20 sm:px-8 lg:py-24">
-          <div className="grid gap-6 lg:grid-cols-2">
-            <article
-              id="publishers"
-              className="scroll-mt-24 rounded-3xl border border-border bg-card p-8 sm:p-10"
-            >
-              <span className="flex size-11 items-center justify-center rounded-xl bg-primary-subtle text-primary">
-                <Globe size={20} />
-              </span>
-              <p className="mt-6 text-[12px] font-semibold tracking-[0.14em] text-primary uppercase">
-                For publishers
-              </p>
-              <h2 className="mt-2 text-[28px] leading-[1.15] font-semibold tracking-[-0.035em] text-fg sm:text-[32px]">
-                Turn your traffic into daily income
-              </h2>
-              <p className="mt-3 text-[14.5px] leading-6 text-muted">
-                Whether you run a newsletter, a review site or paid social, there's a high-converting offer waiting
-                for your audience.
-              </p>
-              <ul className="mt-6 space-y-3">
-                {PUBLISHER_POINTS.map((point) => (
-                  <li key={point} className="flex items-start gap-2.5 text-[14px] text-[334155]">
-                    <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-primary-subtle text-primary">
-                      <Check size={12} />
-                    </span>
-                    {point}
-                  </li>
-                ))}
-              </ul>
-              <Link href="/signup" className={`${primaryBtn} mt-8 w-full sm:w-auto`}>
-                Start earning free
-                <ArrowRight size={16} />
-              </Link>
-            </article>
+export default async function Home() {
+  if (await currentUser()) redirect("/app");
 
-            <article
-              id="advertisers"
-              className="scroll-mt-24 rounded-3xl border border-border bg-[#F8FAFC] p-8 sm:p-10"
-            >
-              <span className="flex size-11 items-center justify-center rounded-xl bg-white text-primary shadow-[0_1px_2px_rgba(15,23,42,0.06)]">
-                <ShieldCheck size={20} />
-              </span>
-              <p className="mt-6 text-[12px] font-semibold tracking-[0.14em] text-primary uppercase">
-                For advertisers
-              </p>
-              <h2 className="mt-2 text-[28px] leading-[1.15] font-semibold tracking-[-0.035em] text-fg sm:text-[32px]">
-                Performance you can measure, at scale
-              </h2>
-              <p className="mt-3 text-[14.5px] leading-6 text-muted">
-                Launch a CPA campaign in minutes and only pay for results. Every publisher is vetted, every
-                conversion is tracked.
-              </p>
-              <ul className="mt-6 space-y-3">
-                {ADVERTISER_POINTS.map((point) => (
-                  <li key={point} className="flex items-start gap-2.5 text-[14px] text-[334155]">
-                    <span className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-white text-primary">
-                      <Check size={12} />
-                    </span>
-                    {point}
-                  </li>
-                ))}
-              </ul>
-              <Link href="/signup" className={`${secondaryBtn} mt-8 w-full bg-white sm:w-auto`}>
-                Launch a campaign
-                <ArrowRight size={16} />
-              </Link>
-            </article>
-          </div>
-        </section>
-
-        {/* ── Final CTA ────────────────────────────────────────────────── */}
-        <section className="mx-auto max-w-[1200px] px-5 pb-20 sm:px-8 lg:pb-24">
-          <div className="relative overflow-hidden rounded-3xl bg-primary px-6 py-14 text-center sm:px-12 sm:py-16">
-            <div
-              aria-hidden
-              className="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-primary-subtle/20"
-            />
-            <div
-              aria-hidden
-              className="pointer-events-none absolute -bottom-32 -left-20 size-80 rounded-full bg-primary-subtle/10"
-            />
-            <h2 className="relative mx-auto max-w-[22ch] text-[32px] leading-[1.1] font-semibold tracking-[-0.04em] text-white sm:text-[44px]">
-              Your next payout starts with one click.
-            </h2>
-            <p className="relative mx-auto mt-4 max-w-[52ch] text-[15px] leading-6 text-primary-subtle">
-              Join 12,000+ publishers already earning with LeadXMedia. Free to join, paid in 24 hours.
-            </p>
-            <div className="relative mt-8 flex flex-col justify-center gap-3 sm:flex-row">
-              <Link
-                href="/signup"
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-white px-6 text-[15px] font-semibold text-primary hover:bg-primary-subtle"
-              >
-                Start Earning — It's Free
-                <ArrowRight size={16} />
-              </Link>
-              <Link
-                href="/network"
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-white/30 px-6 text-[15px] font-semibold text-white hover:bg-white/10"
-              >
-                Browse Offers
-              </Link>
-            </div>
-            <p className="relative mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-[12.5px] text-primary-subtle">
-              <span className="inline-flex items-center gap-1.5">
-                <Clock size={13} />
-                24-hour payouts
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Coins size={13} />
-                No hidden fees
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <BadgeCheck size={13} />
-                Verified offers only
-              </span>
-            </p>
-          </div>
-        </section>
+  return (
+    <div className="marketing min-h-dvh bg-white">
+      <Header />
+      <main>
+        <Hero />
+        <TrustBar />
+        <Offers />
+        <WhyUs />
+        <RecentPayouts />
+        <FinalCta />
       </main>
-
-      <MarketingFooter />
+      <Footer />
     </div>
   );
 }
