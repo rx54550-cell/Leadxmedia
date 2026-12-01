@@ -1,23 +1,29 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { appUrl } from "@/lib/app-url";
 import { getSession } from "@/server/auth";
 import { listOffers } from "@/server/network";
 import { CopyButton } from "../copy-button";
-import { recordClick } from "./actions";
+import { TrackButton } from "./track-button";
 
 export const metadata: Metadata = { title: "Tracking" };
 export const dynamic = "force-dynamic";
 
 export default async function TrackingPage() {
-  const session = await getSession();
-  if (!session) redirect("/login?next=%2Fdashboard%2Ftracking");
+  let user: { id: string } | null = null;
+  try {
+    const session = await getSession();
+    user = session?.user ?? null;
+  } catch (error) {
+    console.error("[tracking] session failed", error);
+  }
+  if (!user) redirect("/login?next=%2Fdashboard%2Ftracking");
 
   const offers = await listOffers({}, 50).catch((error) => {
     console.error("[tracking] offers failed", error);
     return [];
   });
+  const safeOffers = offers ?? [];
   const origin = appUrl().replace(/\/+$/, "");
 
   return (
@@ -32,10 +38,10 @@ export default async function TrackingPage() {
         </p>
       </div>
 
-      {offers.length ? (
+      {safeOffers.length ? (
         <div className="space-y-2">
-          {offers.map((offer) => {
-            const link = `${origin}/track/${offer.id}?aff=${session.user.id}`;
+          {safeOffers.map((offer) => {
+            const link = `${origin}/r/${user.id}?offer=${encodeURIComponent(offer.id)}`;
             return (
               <div
                 key={offer.id}
@@ -55,13 +61,7 @@ export default async function TrackingPage() {
 
                 <div className="flex items-center gap-2">
                   <CopyButton value={link} />
-                  <button
-                    onClick={() => recordClick({ offerId: offer.id, affiliate: session.user.id })}
-                    className="inline-flex h-8 items-center justify-center rounded-lg border border-primary bg-primary text-[11px] font-semibold text-white hover:bg-primary-hover"
-                    aria-label="Track click"
-                  >
-                    <small>Track</small>
-                  </button>
+                  <TrackButton offerId={offer.id} affiliate={user.id} />
                 </div>
               </div>
             );
@@ -69,7 +69,7 @@ export default async function TrackingPage() {
         </div>
       ) : (
         <div className="rounded-xl border border-dashed border-[#E2E8F0] bg-[#F8FAFC] p-8 text-center text-[13px] text-[#64748B]">
-          No live offers yet. Tracking links appear here once offers are available.
+          No clicks yet — promote an offer to see clicks here.
         </div>
       )}
     </div>
