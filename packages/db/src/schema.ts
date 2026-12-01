@@ -1196,7 +1196,19 @@ export type CpaOfferType = (typeof CPA_OFFER_TYPES)[number];
 export const CPA_CONVERSION_STATUSES = ["PENDING", "APPROVED", "REJECTED"] as const;
 export type CpaConversionStatus = (typeof CPA_CONVERSION_STATUSES)[number];
 
-export const CPA_PAYOUT_METHODS = ["PayPal", "Payoneer", "Wire", "Crypto"] as const;
+/** Methods shown on the publisher payout page (Bangladesh-first wallets + international). */
+export const CPA_PAYOUT_METHODS = [
+  "bKash",
+  "Nagad",
+  "Rocket",
+  "Upay",
+  "Tap",
+  "Payoneer",
+  "Binance",
+  "Wise",
+  "Perfect Money",
+  "Payeer",
+] as const;
 export type CpaPayoutMethod = (typeof CPA_PAYOUT_METHODS)[number];
 
 export const CPA_PAYOUT_STATUSES = ["PENDING", "APPROVED", "PAID", "REJECTED"] as const;
@@ -1300,8 +1312,17 @@ export const cpaPayoutRequest = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     amount: doublePrecision("amount").notNull(),
-    method: text("method").$type<CpaPayoutMethod>().notNull().default("PayPal"),
+    method: text("method").$type<CpaPayoutMethod>().notNull().default("bKash"),
+    /** Wallet number, email or account id the money should go to. */
+    account: text("account").notNull().default(""),
+    /** Name on the wallet / bank account. */
+    accountName: text("account_name").notNull().default(""),
+    /** Platform fee in USD and what the publisher actually receives. */
+    fee: doublePrecision("fee").notNull().default(0),
+    netAmount: doublePrecision("net_amount").notNull().default(0),
     status: text("status").$type<CpaPayoutStatus>().notNull().default("PENDING"),
+    /** Admin's reason when a request is rejected, shown to the publisher. */
+    reviewNote: text("review_note"),
     createdAt: created(),
   },
   (t) => [index("cpa_payout_request_user_created").on(t.userId, t.createdAt)],

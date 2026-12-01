@@ -12,6 +12,7 @@ import {
   Store,
   Users,
   UsersRound,
+  Wallet,
   Webhook,
 } from "@leadxmedia/ui/icons";
 import Link from "next/link";
@@ -54,6 +55,7 @@ export function AdminShell({
     {
       label: "Operations",
       items: [
+        ["/admin/payouts", "Payouts", Wallet],
         ["/admin/emails", "Emails", Mail, alerts.emails],
         ["/admin/jobs", "Jobs", Layers, alerts.jobs],
         ["/admin/webhooks", "Webhooks", Webhook, alerts.webhooks],

@@ -1,7 +1,6 @@
 "use server";
 
 import {
-  CPA_PAYOUT_METHODS,
   cpaOffer,
   cpaPayoutRequest,
   user,
@@ -13,6 +12,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createId } from "@/lib/id";
 import { usd } from "@/lib/network-format";
+import { feeFor, payoutMethod, roundMoney, validateAccount } from "@/lib/payout-methods";
 import { getSession } from "@/server/auth";
 import { db } from "@/server/db";
 import { CATEGORY_TO_TYPE, OFFER_CATEGORIES } from "./offer-constants";
@@ -156,11 +156,20 @@ export async function requestPayoutAction(
   if (session.user.role === "ADVERTISER")
     return { error: "Advertiser accounts do not receive publisher payouts." };
 
-  const amount = Number(formData.get("amount"));
-  const method = String(formData.get("method") ?? "PayPal");
+  const methodId = String(formData.get("method") ?? "");
+  const method = payoutMethod(methodId);
+  if (!method) return { error: "Choose a payout method." };
+
+  const account = String(formData.get("account") ?? "").trim();
+  const accountName = String(formData.get("accountName") ?? "").trim();
+  const accountError = validateAccount(method, account);
+  if (accountError) return { error: accountError };
+  if (accountName.length < 2) return { error: "Enter the full name on the account." };
+
+  const amount = roundMoney(Number(formData.get("amount")));
   if (!Number.isFinite(amount) || amount <= 0) return { error: "Enter an amount greater than $0.00." };
-  if (!CPA_PAYOUT_METHODS.includes(method as CpaPayoutMethod))
-    return { error: "Choose a payout method." };
+  if (amount < method.min)
+    return { error: `Minimum payout for ${method.name} is ${usd(method.min)}.` };
 
   const [wallet] = await db()
     .select({ balance: user.balance })
@@ -170,6 +179,8 @@ export async function requestPayoutAction(
   const balance = Number(wallet?.balance ?? 0);
   if (amount > balance) return { error: `You can request up to ${usd(balance)} right now.` };
 
+  const { fee, net } = feeFor(method, amount);
+
   try {
     await db()
       .insert(cpaPayoutRequest)
@@ -177,7 +188,11 @@ export async function requestPayoutAction(
         id: createId("prq"),
         userId: session.user.id,
         amount,
-        method: method as CpaPayoutMethod,
+        method: method.id as CpaPayoutMethod,
+        account,
+        accountName,
+        fee,
+        netAmount: net,
         status: "PENDING",
       });
   } catch (error) {
@@ -187,7 +202,11 @@ export async function requestPayoutAction(
 
   revalidatePath("/dashboard");
   revalidatePath("/dashboard/payouts");
-  return { ok: true, message: "Payout requested. We review requests within 24 hours." };
+  revalidatePath("/admin/payouts");
+  return {
+    ok: true,
+    message: `Payout requested. We'll send ${usd(net)} to your ${method.name} account within 24 hours.`,
+  };
 }
 
 /** Approve an offer for publishers to promote. */
