@@ -7,7 +7,7 @@ import {
   type CpaDevice,
   type CpaOfferType,
 } from "@leadxmedia/db";
-import { and, asc, desc, eq, ilike, inArray, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, ilike, inArray, sql, type SQL } from "drizzle-orm";
 import { tsz } from "./analytics";
 import { db, query } from "./db";
 
@@ -102,7 +102,7 @@ export const EMPTY_OVERVIEW: PublisherOverview = {
   lifetimeCredited: 0,
 };
 
-const startOfUtcDay = () => {
+export const startOfUtcDay = () => {
   const n = new Date();
   return new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate()));
 };
@@ -414,4 +414,107 @@ export async function advertiserSummary() {
     .where(eq(cpaOffer.isActive, true))
     .groupBy(cpaOffer.advertiserName)
     .orderBy(desc(sql`count(*)`), asc(cpaOffer.advertiserName));
+}
+
+// ── Tracking page (publisher click history) ─────────────────────────────────
+
+export type TrackingStats = {
+  totalClicks: number;
+  todayClicks: number;
+  totalConversions: number;
+  /** Percent, already multiplied by 100. */
+  conversionRate: number;
+};
+
+/** Same aggregates as publisherOverview: cpa_click for clicks, cpa_conversion for leads. */
+export async function trackingStats(userId: string): Promise<TrackingStats> {
+  const today = startOfUtcDay();
+  const [clicks] = await query<{ total: number; today: number }>(sql`
+    select
+      count(*)::int as total,
+      count(*) filter (where ${cpaClick.createdAt} >= ${tsz(today)})::int as today
+    from ${cpaClick}
+    where ${cpaClick.userId} = ${userId}
+  `);
+  const [conversions] = await query<{ total: number }>(sql`
+    select count(*)::int as total
+    from ${cpaConversion}
+    where ${cpaConversion.userId} = ${userId}
+  `);
+  const totalClicks = Number(clicks?.total ?? 0);
+  const totalConversions = Number(conversions?.total ?? 0);
+  return {
+    totalClicks,
+    todayClicks: Number(clicks?.today ?? 0),
+    totalConversions,
+    conversionRate: totalClicks ? (totalConversions / totalClicks) * 100 : 0,
+  };
+}
+
+export type TrackingClick = {
+  id: string;
+  createdAt: Date;
+  offerId: string;
+  offerName: string;
+  country: string | null;
+  userAgent: string | null;
+  subId: string | null;
+  /** cpa_conversion.status, or null when the click has no conversion. */
+  status: string | null;
+  payout: number | null;
+};
+
+export type ClickFilter = { offerId?: string; since?: Date };
+
+function clickConditions(userId: string, f: ClickFilter): SQL[] {
+  const where: SQL[] = [eq(cpaClick.userId, userId)];
+  if (f.offerId) where.push(eq(cpaClick.offerId, f.offerId));
+  if (f.since) where.push(gte(cpaClick.createdAt, f.since));
+  return where;
+}
+
+/** Newest clicks for this publisher, joined to the offer and (when present) its conversion. */
+export async function trackingClicks(
+  userId: string,
+  f: ClickFilter,
+  limit = 50,
+): Promise<TrackingClick[]> {
+  return db()
+    .select({
+      id: cpaClick.id,
+      createdAt: cpaClick.createdAt,
+      offerId: cpaOffer.id,
+      offerName: cpaOffer.name,
+      country: cpaClick.country,
+      userAgent: cpaClick.userAgent,
+      subId: cpaClick.subId,
+      status: cpaConversion.status,
+      payout: cpaConversion.payout,
+    })
+    .from(cpaClick)
+    .innerJoin(cpaOffer, eq(cpaClick.offerId, cpaOffer.id))
+    .leftJoin(cpaConversion, eq(cpaConversion.clickId, cpaClick.id))
+    .where(and(...clickConditions(userId, f)))
+    .orderBy(desc(cpaClick.createdAt))
+    .limit(limit);
+}
+
+/** How many clicks match the current filters, so the page can page through them. */
+export async function trackingClicksCount(userId: string, f: ClickFilter): Promise<number> {
+  const [row] = await db()
+    .select({ n: sql<number>`count(*)::int` })
+    .from(cpaClick)
+    .where(and(...clickConditions(userId, f)));
+  return Number(row?.n ?? 0);
+}
+
+/** Offers this publisher has clicks on, for the offer filter. */
+export async function trackingOfferOptions(userId: string) {
+  return db()
+    .select({ id: cpaOffer.id, name: cpaOffer.name, clicks: sql<number>`count(*)::int` })
+    .from(cpaClick)
+    .innerJoin(cpaOffer, eq(cpaClick.offerId, cpaOffer.id))
+    .where(eq(cpaClick.userId, userId))
+    .groupBy(cpaOffer.id, cpaOffer.name)
+    .orderBy(desc(sql`count(*)`), asc(cpaOffer.name));
 }
