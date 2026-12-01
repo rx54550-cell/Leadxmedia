@@ -177,6 +177,8 @@ export async function requestPayoutAction(
     .where(eq(user.id, session.user.id))
     .limit(1);
   const balance = Number(wallet?.balance ?? 0);
+  if (balance <= 0)
+    return { error: "You don't have any balance to withdraw yet. Earn some first." };
   if (amount > balance) return { error: `You can request up to ${usd(balance)} right now.` };
 
   const { fee, net } = feeFor(method, amount);

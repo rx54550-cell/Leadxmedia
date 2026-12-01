@@ -151,6 +151,27 @@ export function feeFor(method: PayoutMethod, amount: number) {
   return { fee, net: roundMoney(amount - fee) };
 }
 
+/**
+ * What the publisher sees in their own history. The admin always sees the full details (they need
+ * them to send the money), but the publisher only needs to recognise the account.
+ */
+export function maskAccount(methodId: string, value: string): string {
+  const account = value.trim();
+  if (!account) return "";
+
+  const method = payoutMethod(methodId);
+  if (method?.field === "phone" && account.length >= 8)
+    return `${account.slice(0, 3)}****${account.slice(-3)}`;
+
+  if (account.includes("@")) {
+    const [name, domain] = account.split("@");
+    if (name && domain) return `${name.slice(0, 2)}***@${domain}`;
+  }
+
+  if (account.length > 8) return `${account.slice(0, 4)}…${account.slice(-4)}`;
+  return `${account.slice(0, 2)}${"*".repeat(Math.max(account.length - 4, 2))}${account.slice(-2)}`;
+}
+
 const PHONE = /^01[3-9]\d{8}$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 

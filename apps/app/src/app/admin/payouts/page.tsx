@@ -5,43 +5,14 @@ import { PageHeader } from "@/components/page";
 import { usd } from "@/lib/network-format";
 import { requireAdmin } from "@/server/admin";
 import { db } from "@/server/db";
-import { PayoutReview } from "./review";
+import { AdminPayoutRow, type AdminPayoutRowData } from "./row";
 
 export const metadata: Metadata = { title: "Payouts · Admin" };
 export const dynamic = "force-dynamic";
 
-const STATUS_STYLE: Record<string, string> = {
-  PENDING: "bg-[#FEF3C7] text-[#92400E]",
-  APPROVED: "bg-[#DBEAFE] text-[#1D4ED8]",
-  PAID: "bg-[#DCFCE7] text-[#166534]",
-  REJECTED: "bg-[#FEE2E2] text-[#991B1B]",
-};
-
-const STATUS_LABEL: Record<string, string> = {
-  PENDING: "In review",
-  APPROVED: "Approved",
-  PAID: "Paid",
-  REJECTED: "Rejected",
-};
-
-type Row = {
-  id: string;
-  amount: number;
-  fee: number;
-  netAmount: number;
-  method: string;
-  account: string;
-  accountName: string;
-  status: string;
-  reviewNote: string | null;
-  createdAt: Date;
-  name: string;
-  email: string;
-};
-
-async function payoutRequests(): Promise<Row[]> {
+async function payoutRequests(): Promise<AdminPayoutRowData[]> {
   try {
-    return await db()
+    const rows = await db()
       .select({
         id: cpaPayoutRequest.id,
         amount: cpaPayoutRequest.amount,
@@ -52,6 +23,7 @@ async function payoutRequests(): Promise<Row[]> {
         accountName: cpaPayoutRequest.accountName,
         status: cpaPayoutRequest.status,
         reviewNote: cpaPayoutRequest.reviewNote,
+        txnId: cpaPayoutRequest.txnId,
         createdAt: cpaPayoutRequest.createdAt,
         name: user.name,
         email: user.email,
@@ -60,6 +32,28 @@ async function payoutRequests(): Promise<Row[]> {
       .innerJoin(user, eq(cpaPayoutRequest.userId, user.id))
       .orderBy(desc(cpaPayoutRequest.createdAt))
       .limit(200);
+
+    return rows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      email: row.email,
+      method: row.method,
+      account: row.account,
+      accountName: row.accountName,
+      amount: row.amount,
+      fee: row.fee,
+      netAmount: row.netAmount || row.amount,
+      status: row.status,
+      reviewNote: row.reviewNote,
+      txnId: row.txnId,
+      requestedAt: row.createdAt.toLocaleString("en-US", {
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        timeZone: "UTC",
+      }),
+    }));
   } catch (error) {
     console.error("[admin] payout requests failed", error);
     return [];
@@ -74,13 +68,13 @@ export default async function AdminPayoutsPage() {
   const pendingAmount = pending.reduce((sum, row) => sum + row.amount, 0);
   const paidAmount = rows
     .filter((row) => row.status === "PAID")
-    .reduce((sum, row) => sum + (row.netAmount || row.amount), 0);
+    .reduce((sum, row) => sum + row.netAmount, 0);
 
   return (
     <>
       <PageHeader
         title="Payouts"
-        description="Who asked for how much, where to send it, and why a request was rejected. Newest first."
+        description="Who asked for how much, where to send it, and why a request was rejected. Click a request for the full details and manual payout steps."
       />
 
       <div className="mb-5 grid gap-3 sm:grid-cols-3">
@@ -116,54 +110,7 @@ export default async function AdminPayoutsPage() {
             </thead>
             <tbody className="divide-y divide-[#E2E8F0] bg-white">
               {rows.map((row) => (
-                <tr key={row.id} className="align-top">
-                  <td className="px-3 py-3">
-                    <p className="text-[12px] font-semibold text-[#0F172A]">{row.name || "—"}</p>
-                    <p className="text-[11px] text-[#64748B]">{row.email}</p>
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-3 text-[12px] font-medium text-[#334155]">
-                    {row.method}
-                  </td>
-                  <td className="px-3 py-3">
-                    <p className="text-[12px] font-medium text-[#0F172A]">{row.account || "—"}</p>
-                    <p className="text-[11px] text-[#64748B]">{row.accountName || "—"}</p>
-                  </td>
-                  <td className="px-3 py-3 text-right text-[12px] font-semibold tabular-nums text-[#0F172A]">
-                    {usd(row.amount)}
-                  </td>
-                  <td className="px-3 py-3 text-right text-[12px] tabular-nums text-[#64748B]">{usd(row.fee)}</td>
-                  <td className="px-3 py-3 text-right text-[12px] font-semibold tabular-nums text-[#0F172A]">
-                    {usd(row.netAmount || row.amount)}
-                  </td>
-                  <td className="whitespace-nowrap px-3 py-3 text-[12px] text-[#64748B]">
-                    {row.createdAt.toLocaleString("en-US", {
-                      month: "short",
-                      day: "numeric",
-                      hour: "numeric",
-                      minute: "2-digit",
-                      timeZone: "UTC",
-                    })}
-                  </td>
-                  <td className="px-3 py-3">
-                    <span
-                      className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                        STATUS_STYLE[row.status] ?? "bg-[#F1F5F9] text-[#475569]"
-                      }`}
-                    >
-                      {STATUS_LABEL[row.status] ?? row.status}
-                    </span>
-                    {row.status === "REJECTED" && row.reviewNote ? (
-                      <p className="mt-1 max-w-[160px] text-[10px] text-[#B91C1C]">{row.reviewNote}</p>
-                    ) : null}
-                  </td>
-                  <td className="px-3 py-3">
-                    {row.status === "PENDING" ? (
-                      <PayoutReview id={row.id} />
-                    ) : (
-                      <span className="text-[11px] text-[#94A3B8]">—</span>
-                    )}
-                  </td>
-                </tr>
+                <AdminPayoutRow key={row.id} row={row} canReview />
               ))}
             </tbody>
           </table>

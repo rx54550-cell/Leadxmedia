@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { usd } from "@/lib/network-format";
+import { maskAccount } from "@/lib/payout-methods";
 import { getSession } from "@/server/auth";
 import { EMPTY_OVERVIEW, payoutHistory, publisherOverview } from "@/server/network";
 import { requestPayoutAction } from "../actions";
@@ -135,7 +136,7 @@ export default async function PayoutsPage() {
                     </td>
                     <td className="px-3 py-3 text-[12px] font-medium text-[#334155]">{payout.method}</td>
                     <td className="max-w-[180px] truncate px-3 py-3 text-[12px] text-[#64748B]">
-                      {payout.account || "—"}
+                      {maskAccount(payout.method, payout.account) || "—"}
                     </td>
                     <td className="px-3 py-3 text-right text-[12px] font-semibold tabular-nums text-[#0F172A]">
                       {usd(payout.amount)}
@@ -154,6 +155,9 @@ export default async function PayoutsPage() {
                       >
                         {STATUS_LABEL[payout.status] ?? payout.status}
                       </span>
+                      {payout.status === "PAID" && payout.txnId ? (
+                        <p className="mt-1 text-[10px] text-[#166534]">Txn ID: {payout.txnId}</p>
+                      ) : null}
                       {payout.status === "REJECTED" && payout.reviewNote ? (
                         <p className="mt-1 text-[11px] text-[#B91C1C]">{payout.reviewNote}</p>
                       ) : null}

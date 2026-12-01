@@ -1,0 +1,1 @@
+ALTER TABLE "cpa_payout_request" ADD COLUMN "txn_id" text;

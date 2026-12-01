@@ -1323,6 +1323,8 @@ export const cpaPayoutRequest = pgTable(
     status: text("status").$type<CpaPayoutStatus>().notNull().default("PENDING"),
     /** Admin's reason when a request is rejected, shown to the publisher. */
     reviewNote: text("review_note"),
+    /** bKash/Nagad/bank transaction id the admin pasted after sending the money. */
+    txnId: text("txn_id"),
     createdAt: created(),
   },
   (t) => [index("cpa_payout_request_user_created").on(t.userId, t.createdAt)],
