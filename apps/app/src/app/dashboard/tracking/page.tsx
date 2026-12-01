@@ -16,7 +16,7 @@ import {
   type TrackingStats,
 } from "@/server/network";
 import { CopyButton } from "../copy-button";
-import { TrackButton } from "./track-button";
+import { ClearClicksButton } from "./clear-clicks-button";
 import { LoadMore, TrackingFilters } from "./tracking-filters";
 
 export const metadata: Metadata = { title: "Tracking" };
@@ -140,13 +140,16 @@ export default async function TrackingPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-[22px] leading-7 font-semibold tracking-[-0.02em] text-[#0F172A]">
-          Tracking
-        </h1>
-        <p className="mt-1 text-[13px] text-[#64748B]">
-          Every click on your links, newest first. Times are UTC.
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h1 className="text-[22px] leading-7 font-semibold tracking-[-0.02em] text-[#0F172A]">
+            Tracking
+          </h1>
+          <p className="mt-1 text-[13px] text-[#64748B]">
+            Every click on your links, newest first. Times are UTC.
+          </p>
+        </div>
+        <ClearClicksButton count={stats.totalClicks} />
       </div>
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
@@ -247,7 +250,6 @@ export default async function TrackingPage({
 
                   <div className="flex items-center gap-2">
                     <CopyButton value={link} />
-                    <TrackButton offerId={offer.id} affiliate={userId} />
                   </div>
                 </div>
               );

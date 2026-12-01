@@ -1,7 +1,6 @@
 "use client";
 
 import React from "react";
-import { recordClick } from "@/app/dashboard/tracking/actions";
 
 // Offer type for marketplace listings
 type Offer = {
@@ -110,8 +109,6 @@ function OfferCard({
   const handlePromote = async () => {
     // Generate tracking link: /track/offer-id?aff=user123
     const link = `/track/${offer.id}?aff=${window.location.hostname}`;
-    // Record the click in the database
-    await recordClick({ offerId: offer.id, affiliate: window.location.hostname });
     // Copy to clipboard and show feedback
     try {
       await navigator.clipboard.writeText(link);
