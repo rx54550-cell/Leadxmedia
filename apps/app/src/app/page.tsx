@@ -1,6 +1,7 @@
 import {
   ArrowRight,
   BadgeCheck,
+  Banknote,
   Check,
   Coins,
   CreditCard,
@@ -11,6 +12,7 @@ import {
   Target,
   TrendUp,
   Trophy,
+  UserPlus,
   Users,
   Wallet,
   type Icon,
@@ -196,6 +198,65 @@ function Header() {
         </div>
       </div>
     </header>
+  );
+}
+
+const TICKER = [
+  "Alex from USA just earned $12.50",
+  "Sofia from UK just earned $8.20",
+  "Daniel from Germany just earned $15.00",
+  "Emma from Canada just earned $9.40",
+  "Luca from Italy just earned $11.20",
+  "Mia from Australia just earned $7.80",
+  "Noah from France just earned $18.60",
+] as const;
+
+function LiveTicker() {
+  // Two identical tracks: translating the wrapper by -50% loops seamlessly.
+  const track = [...TICKER, ...TICKER];
+  return (
+    <div className="relative overflow-hidden border-b border-[#1E40AF] bg-[#1D4ED8]">
+      <div className="mx-auto flex h-9 max-w-[1200px] items-center gap-3 px-5 sm:px-8">
+        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/15 px-2 py-0.5 text-[9.5px] font-bold tracking-[0.12em] text-white uppercase">
+          <span className="size-1.5 animate-pulse rounded-full bg-[#4ADE80]" aria-hidden />
+          Live
+        </span>
+        <div className="relative min-w-0 flex-1 overflow-hidden">
+          <div className="lxm-ticker flex w-max items-center">
+            <div className="flex shrink-0 items-center gap-8 pr-8">
+              {track.map((line, index) => (
+                <span
+                  key={`a-${index}`}
+                  className="inline-flex items-center gap-8 text-[11.5px] font-medium whitespace-nowrap text-white/90"
+                >
+                  {line}
+                  <span className="text-white/40" aria-hidden>
+                    •
+                  </span>
+                </span>
+              ))}
+            </div>
+            <div className="flex shrink-0 items-center gap-8 pr-8" aria-hidden>
+              {track.map((line, index) => (
+                <span
+                  key={`b-${index}`}
+                  className="inline-flex items-center gap-8 text-[11.5px] font-medium whitespace-nowrap text-white/90"
+                >
+                  {line}
+                  <span className="text-white/40">•</span>
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+      <style>{`
+        @keyframes lxm-ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+        .lxm-ticker { animation: lxm-ticker 45s linear infinite; }
+        .lxm-ticker:hover { animation-play-state: paused; }
+        @media (prefers-reduced-motion: reduce) { .lxm-ticker { animation: none; } }
+      `}</style>
+    </div>
   );
 }
 
@@ -451,6 +512,95 @@ function Offers() {
   );
 }
 
+const STEPS = [
+  {
+    icon: UserPlus,
+    title: "Join Free",
+    body: "Sign up in 30 seconds. No approval wait, instant access.",
+  },
+  {
+    icon: Target,
+    title: "Pick An Offer",
+    body: "Choose from 2,400+ high-paying offers from USA, UK, CA, AU.",
+  },
+  {
+    icon: Banknote,
+    title: "Promote & Get Paid",
+    body: "Share your link anywhere. Get paid every Monday.",
+  },
+] as const;
+
+const METHODS = ["Payoneer", "Wise", "Binance", "PayPal"] as const;
+
+function HowItWorks() {
+  return (
+    <section id="how-it-works" className="scroll-mt-20 bg-white">
+      <div className="mx-auto max-w-[1200px] px-5 pt-16 pb-12 sm:px-8 lg:pt-24">
+        <div className="mx-auto max-w-[640px] text-center">
+          <h2 className="text-[28px] leading-tight font-semibold tracking-[-0.03em] text-[#0B1A33] sm:text-[36px]">
+            Start Earning in 3 Simple Steps
+          </h2>
+          <p className="mt-3 text-[14px] leading-6 text-[#64748B]">
+            From sign up to your first payout, everything takes minutes — not weeks.
+          </p>
+        </div>
+
+        <div className="mt-10 grid gap-5 md:grid-cols-3">
+          {STEPS.map((step, index) => {
+            const StepIcon = step.icon;
+            return (
+              <div
+                key={step.title}
+                className="relative rounded-2xl border border-[#E2E8F0] bg-white p-7 shadow-[0_1px_2px_rgba(11,26,51,0.04)]"
+              >
+                <span className="absolute top-6 right-6 text-[11px] font-semibold tracking-[0.14em] text-[#CBD5E1] uppercase">
+                  Step {index + 1}
+                </span>
+                <span className="flex size-12 items-center justify-center rounded-xl bg-[#EFF6FF] text-[#1D4ED8]">
+                  <StepIcon size={22} />
+                </span>
+                <h3 className="mt-5 text-[17px] font-semibold text-[#0B1A33]">{step.title}</h3>
+                <p className="mt-2 text-[13.5px] leading-6 text-[#64748B]">{step.body}</p>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function PayoutMethods() {
+  return (
+    <section id="payout-methods" className="scroll-mt-20 bg-white">
+      <div className="mx-auto max-w-[1200px] px-5 pb-16 sm:px-8 lg:pb-24">
+        <div className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] px-6 py-7 sm:px-9">
+          <div className="flex flex-col items-center gap-5 lg:flex-row lg:justify-between">
+            <div className="text-center lg:text-left">
+              <p className="text-[16px] font-semibold tracking-[-0.02em] text-[#0B1A33]">
+                Get Paid Your Way, Every Monday
+              </p>
+              <p className="mt-1 text-[12.5px] font-medium text-[#64748B]">
+                Weekly Payouts — Minimum $10
+              </p>
+            </div>
+            <div className="grid w-full grid-cols-2 gap-2.5 sm:w-auto sm:grid-cols-4">
+              {METHODS.map((method) => (
+                <span
+                  key={method}
+                  className="inline-flex h-11 items-center justify-center rounded-xl border border-[#E2E8F0] bg-white px-5 text-[13px] font-semibold text-[#0B1A33]"
+                >
+                  {method}
+                </span>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function WhyUs() {
   return (
     <section id="why" className="scroll-mt-20 border-y border-[#EEF2F7] bg-[#FAFBFC]">
@@ -533,6 +683,135 @@ function RecentPayouts() {
           ))}
         </div>
       </div>
+    </section>
+  );
+}
+
+const FAQS = [
+  {
+    q: "When do I get paid?",
+    a: "Every Monday, minimum $10, via Payoneer, Wise, Binance, PayPal.",
+  },
+  { q: "Is it free to join?", a: "Yes, 100% free. No hidden fees." },
+  {
+    q: "How do I promote offers?",
+    a: "You get a unique tracking link. Share on TikTok, YouTube, Facebook, Website, etc.",
+  },
+  {
+    q: "Do I need experience?",
+    a: "No. Beginners get a free guide + dedicated manager.",
+  },
+  {
+    q: "How much can I earn?",
+    a: "Depends on your traffic. Top publishers earn $5,000+ per month.",
+  },
+] as const;
+
+const ADVERTISER_STATS = [
+  { value: "48,000+", label: "Active publishers" },
+  { value: "190+", label: "Countries reached" },
+  { value: "Real-time", label: "Conversion reporting" },
+] as const;
+
+function Advertisers() {
+  return (
+    <section id="advertisers" className="scroll-mt-20 bg-white">
+      <div className="mx-auto max-w-[1200px] px-5 pt-4 pb-16 sm:px-8 lg:pb-20">
+        <div className="relative overflow-hidden rounded-3xl bg-[#0B1A33] px-7 py-12 sm:px-12 sm:py-14">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(70%_90%_at_10%_10%,rgba(37,99,235,0.45),transparent_62%)]"
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 opacity-[0.06]"
+            style={{
+              backgroundImage:
+                "linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)",
+              backgroundSize: "40px 40px",
+            }}
+          />
+          <div className="relative grid items-center gap-10 lg:grid-cols-[1.1fr_0.9fr]">
+            <div>
+              <span className="inline-flex items-center rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[10px] font-semibold tracking-[0.14em] text-white/80 uppercase">
+                For Advertisers
+              </span>
+              <h2 className="mt-5 text-[30px] leading-[1.1] font-semibold tracking-[-0.035em] text-white sm:text-[42px]">
+                Are You An Advertiser?
+              </h2>
+              <p className="mt-4 max-w-[520px] text-[14px] leading-7 text-white/70 sm:text-[15px]">
+                Get high-quality traffic from 48,000+ publishers worldwide. Only pay for real
+                results.
+              </p>
+              <Link
+                href="/signup"
+                className="mt-8 inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-white px-7 text-[14px] font-semibold text-[#0B1A33] transition-colors hover:bg-[#F1F5F9]"
+              >
+                Start Advertising
+                <ArrowRight size={16} />
+              </Link>
+            </div>
+
+            <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
+              {ADVERTISER_STATS.map((stat) => (
+                <div
+                  key={stat.label}
+                  className="rounded-xl border border-white/12 bg-white/[0.06] px-5 py-4 backdrop-blur-sm"
+                >
+                  <p className="text-[22px] leading-none font-semibold tracking-[-0.03em] tabular-nums text-white">
+                    {stat.value}
+                  </p>
+                  <p className="mt-1.5 text-[11.5px] font-medium text-white/55">{stat.label}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Faq() {
+  return (
+    <section id="faq" className="scroll-mt-20 bg-white">
+      <div className="mx-auto max-w-[860px] px-5 pb-16 sm:px-8 lg:pb-24">
+        <div className="text-center">
+          <h2 className="text-[28px] leading-tight font-semibold tracking-[-0.03em] text-[#0B1A33] sm:text-[36px]">
+            Frequently Asked Questions
+          </h2>
+          <p className="mt-3 text-[14px] leading-6 text-[#64748B]">
+            Everything publishers ask before their first payout.
+          </p>
+        </div>
+
+        <div className="mt-9 overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white">
+          {FAQS.map((item, index) => (
+            <details
+              key={item.q}
+              className={`lxm-faq group ${index < FAQS.length - 1 ? "border-b border-[#F1F5F9]" : ""}`}
+            >
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-5 text-[14.5px] font-semibold text-[#0B1A33] hover:bg-[#F8FAFC] sm:px-7 [&::-webkit-details-marker]:hidden">
+                {item.q}
+                <span
+                  aria-hidden
+                  className="relative flex size-7 shrink-0 items-center justify-center rounded-full border border-[#E2E8F0] text-[#1D4ED8]"
+                >
+                  <span className="absolute h-[1.5px] w-3 rounded-full bg-current" />
+                  <span className="lxm-v absolute h-3 w-[1.5px] rounded-full bg-current" />
+                </span>
+              </summary>
+              <p className="px-5 pb-5 text-[13.5px] leading-7 text-[#64748B] sm:px-7">{item.a}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+      <style>{`
+        .lxm-faq summary::-webkit-details-marker { display: none; }
+        .lxm-faq .lxm-v { transition: transform .18s ease, opacity .18s ease; }
+        .lxm-faq[open] .lxm-v { transform: scaleY(0); opacity: 0; }
+        .lxm-faq[open] summary { color: #1D4ED8; }
+      `}</style>
     </section>
   );
 }
@@ -656,12 +935,17 @@ export default async function Home() {
   return (
     <div className="marketing min-h-dvh bg-white">
       <Header />
+      <LiveTicker />
       <main>
         <Hero />
         <TrustBar />
         <Offers />
+        <HowItWorks />
+        <PayoutMethods />
         <WhyUs />
         <RecentPayouts />
+        <Advertisers />
+        <Faq />
         <FinalCta />
       </main>
       <Footer />
