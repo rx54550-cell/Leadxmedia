@@ -301,7 +301,7 @@ function HeroCard() {
         <div className="mt-5 flex items-center justify-between border-t border-[#F1F5F9] pt-4">
           <div>
             <p className="text-[10px] font-medium tracking-[0.08em] text-[#94A3B8] uppercase">Next global payout</p>
-            <p className="mt-0.5 text-[13px] font-semibold text-[#0B1A33]">Friday · Payoneer</p>
+            <p className="mt-0.5 text-[13px] font-semibold text-[#0B1A33]">Monday · Payoneer</p>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#EFF6FF] px-2.5 py-1.5 text-[10.5px] font-semibold text-[#1D4ED8]">
             <Wallet size={12} />

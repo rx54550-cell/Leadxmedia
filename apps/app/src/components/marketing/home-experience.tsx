@@ -294,7 +294,10 @@ export function StarterKitPopup() {
     } catch {
       seen = false;
     }
-    if (seen) return;
+    // ?kit=1 opens the popup immediately so the team can screenshot or QA it.
+    // Normal visitors never carry that parameter and still see it at most once.
+    const preview = new URLSearchParams(window.location.search).get("kit") === "1";
+    if (seen && !preview) return;
 
     let fired = false;
     const show = () => {
@@ -308,7 +311,7 @@ export function StarterKitPopup() {
       setOpen(true);
     };
 
-    const timer = window.setTimeout(show, 25_000);
+    const timer = window.setTimeout(show, preview ? 300 : 25_000);
     const onExit = (event: MouseEvent) => {
       if (event.relatedTarget || event.clientY > 8) return;
       window.clearTimeout(timer);
