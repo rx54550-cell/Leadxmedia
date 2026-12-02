@@ -19,6 +19,11 @@ import {
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import {
+  ObjectionBar,
+  StarterKitPopup,
+  TrustTestimonials,
+} from "@/components/marketing/home-experience";
 import { SiteFooter, SiteHeader } from "@/components/marketing/site";
 import { SITE_URL } from "@/lib/site";
 import { currentUser } from "@/server/context";
@@ -55,6 +60,12 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = { themeColor: "#FFFFFF" };
+
+/** Days from today (UTC) to the next Monday; 0 means today is payout day. */
+function daysToMonday(now = new Date()) {
+  const day = now.getUTCDay();
+  return (1 - day + 7) % 7;
+}
 
 /**
  * Trust bar. The previous version showed payouts and publisher counts that no
@@ -358,11 +369,10 @@ function Hero() {
               Explore Offers
             </Link>
           </div>
-          <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-2 text-[12.5px] font-medium text-[#64748B]">
-            <span className="inline-flex items-center gap-1.5">
-              <Check size={14} className="text-[#16A34A]" />
-              Free to join
-            </span>
+
+          <ObjectionBar initialDays={daysToMonday()} />
+
+          <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 text-[12.5px] font-medium text-[#64748B]">
             <span className="inline-flex items-center gap-1.5">
               <Check size={14} className="text-[#16A34A]" />
               No minimum traffic
@@ -482,6 +492,297 @@ function Offers() {
           * Example offers and payouts are shown for illustration. Live offers, countries and rates vary
           and are confirmed inside your account.
         </p>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * One specific story beats a wall of generic logos. The person is an initials
+ * avatar, not a stock face, and the whole block is labelled as a sample.
+ */
+function CaseStudy() {
+  const stages = [
+    {
+      label: "Before",
+      text: "Alex from USA had 0 followers. He was scared it was a scam.",
+      dot: "bg-[#E2E8F0] text-[#475569]",
+    },
+    {
+      label: "What he did",
+      text: "He picked 1 Finance Offer ($12.00), posted 3 TikToks in 7 days.",
+      dot: "bg-[#DBEAFE] text-[#1D4ED8]",
+    },
+    {
+      label: "Result",
+      text: "First payout: $84 in Week 1. Now $1,240 in sample test.",
+      dot: "bg-[#DCFCE7] text-[#15803D]",
+    },
+  ] as const;
+
+  return (
+    <section id="case-study" className="scroll-mt-20 border-y border-[#EEF2F7] bg-[#FAFBFC]">
+      <div className="mx-auto max-w-[1200px] px-5 py-16 sm:px-8 lg:py-24">
+        <div className="grid items-center gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-14">
+          <div className="relative mx-auto w-full max-w-[360px]">
+            <div className="relative overflow-hidden rounded-3xl border border-[#E2E8F0] bg-[#0B1A33] p-8 text-center">
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-0 bg-[radial-gradient(80%_70%_at_50%_0%,rgba(37,99,235,0.55),transparent_65%)]"
+              />
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-0 opacity-[0.1]"
+                style={{
+                  backgroundImage:
+                    "linear-gradient(#fff 1px, transparent 1px), linear-gradient(90deg, #fff 1px, transparent 1px)",
+                  backgroundSize: "28px 28px",
+                }}
+              />
+              <div className="relative">
+                <span
+                  aria-hidden
+                  className="relative inline-flex size-[116px] items-center justify-center rounded-full bg-[linear-gradient(140deg,#3B82F6,#1D4ED8_55%,#0B1A33)] text-[38px] font-semibold tracking-[-0.03em] text-white ring-4 ring-white/15"
+                >
+                  AM
+                </span>
+                <span className="absolute top-0 right-[18%] flex size-8 items-center justify-center rounded-full bg-[#22C55E] text-white ring-4 ring-[#0B1A33]">
+                  <BadgeCheck size={16} aria-hidden />
+                </span>
+                <p className="mt-5 text-[16px] font-semibold text-white">Alex M.</p>
+                <p className="mt-0.5 text-[12px] text-white/60">Publisher · USA 🇺🇸</p>
+
+                <div className="mt-5 rounded-xl border border-white/10 bg-white/[0.06] px-4 py-3 backdrop-blur">
+                  <p className="text-[9.5px] font-semibold tracking-[0.12em] text-white/50 uppercase">
+                    First payout
+                  </p>
+                  <p className="mt-0.5 text-[24px] font-semibold tracking-[-0.03em] text-[#4ADE80]">$84.00</p>
+                </div>
+                <p className="mt-3 text-[10px] font-medium tracking-[0.08em] text-white/35 uppercase">
+                  Sample story
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <p className="text-[11px] font-semibold tracking-[0.14em] text-[#1D4ED8] uppercase">Case Study</p>
+            <h2 className="mt-3 text-[28px] leading-[1.12] font-semibold tracking-[-0.035em] text-[#0B1A33] sm:text-[38px]">
+              From $0 To First Payout - How Alex Did It
+            </h2>
+            <p className="mt-3 max-w-[560px] text-[14px] leading-7 text-[#475569]">
+              Not a highlight reel. Just the three steps between “this looks like a scam” and a payment that
+              actually landed.
+            </p>
+
+            <ol className="mt-7 space-y-5">
+              {stages.map((stage, index) => (
+                <li key={stage.label} className="flex gap-4">
+                  <span
+                    aria-hidden
+                    className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold ${stage.dot}`}
+                  >
+                    {index + 1}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-semibold tracking-[0.12em] text-[#94A3B8] uppercase">
+                      {stage.label}
+                    </p>
+                    <p className="mt-1 text-[14.5px] leading-7 text-[#0B1A33]">{stage.text}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+
+            <p className="mt-6 text-[11.5px] leading-5 text-[#94A3B8]">
+              * Sample story from early test publisher. Results vary by traffic &amp; effort.
+            </p>
+
+            <Link
+              href="/signup"
+              aria-label="Start your own publisher story — join free"
+              data-track="join-free"
+              className="mt-5 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#1D4ED8] hover:text-[#1E40AF]"
+            >
+              Start your own story
+              <ArrowRight size={14} aria-hidden />
+            </Link>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const EARNERS = [
+  {
+    rank: 1,
+    name: "Alex M.",
+    country: "USA",
+    flag: "🇺🇸",
+    initials: "AM",
+    amount: "$4,850",
+    progress: 100,
+    tier: "Gold",
+    medal: "bg-[#FEF3C7] text-[#B45309]",
+    tierClass: "bg-[#FEF3C7] text-[#92400E] ring-[#FDE68A]",
+  },
+  {
+    rank: 2,
+    name: "Sofia L.",
+    country: "UK",
+    flag: "🇬🇧",
+    initials: "SL",
+    amount: "$3,920",
+    progress: 81,
+    tier: "Silver",
+    medal: "bg-[#F1F5F9] text-[#475569]",
+    tierClass: "bg-[#F1F5F9] text-[#475569] ring-[#E2E8F0]",
+  },
+  {
+    rank: 3,
+    name: "Daniel K.",
+    country: "Germany",
+    flag: "🇩🇪",
+    initials: "DK",
+    amount: "$3,150",
+    progress: 65,
+    tier: "Bronze",
+    medal: "bg-[#FFEDD5] text-[#C2410C]",
+    tierClass: "bg-[#FFEDD5] text-[#9A3412] ring-[#FED7AA]",
+  },
+  {
+    rank: 4,
+    name: "Maria R.",
+    country: "Canada",
+    flag: "🇨🇦",
+    initials: "MR",
+    amount: "$2,780",
+    progress: 57,
+    tier: null,
+    medal: "bg-[#F8FAFC] text-[#94A3B8]",
+    tierClass: "",
+  },
+  {
+    rank: 5,
+    name: "James T.",
+    country: "Australia",
+    flag: "🇦🇺",
+    initials: "JT",
+    amount: "$2,410",
+    progress: 50,
+    tier: null,
+    medal: "bg-[#F8FAFC] text-[#94A3B8]",
+    tierClass: "",
+  },
+] as const;
+
+function Leaderboard() {
+  return (
+    <section id="leaderboard" className="scroll-mt-20 bg-white">
+      <div className="mx-auto max-w-[1000px] px-5 py-16 sm:px-8 lg:py-24">
+        <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <h2 className="text-[28px] leading-tight font-semibold tracking-[-0.03em] text-[#0B1A33] sm:text-[36px]">
+              Top Earners This Week
+            </h2>
+            <p className="mt-2 max-w-[480px] text-[14px] leading-6 text-[#64748B]">
+              Early publishers testing the network, ranked by approved earnings.
+            </p>
+          </div>
+          <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[#FED7AA] bg-[#FFF7ED] px-3 py-1.5 text-[10.5px] font-semibold tracking-[0.04em] text-[#9A3412] uppercase">
+            <span className="size-1.5 rounded-full bg-[#F97316]" aria-hidden />
+            Sample Leaderboard - Early Test Data
+          </span>
+        </div>
+
+        <ol className="mt-8 overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white shadow-[0_1px_2px_rgba(11,26,51,0.04)]">
+          {EARNERS.map((earner) => (
+            <li
+              key={earner.name}
+              className="flex items-center gap-3 border-b border-[#EEF2F7] px-4 py-4 last:border-b-0 sm:gap-4 sm:px-6"
+            >
+              <span
+                className={`flex size-9 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold ${earner.medal}`}
+              >
+                <span className="sr-only">Rank {earner.rank}</span>
+                {earner.rank <= 3 ? (
+                  <Trophy size={15} aria-hidden />
+                ) : (
+                  <span aria-hidden>{earner.rank}</span>
+                )}
+              </span>
+
+              <span
+                aria-hidden
+                className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[linear-gradient(140deg,#1D4ED8,#0B1A33)] text-[12px] font-semibold text-white"
+              >
+                {earner.initials}
+              </span>
+
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <p className="text-[13.5px] font-semibold text-[#0B1A33]">{earner.name}</p>
+                  {earner.tier ? (
+                    <span
+                      className={`inline-flex items-center rounded-full px-2 py-0.5 text-[9px] font-semibold tracking-[0.06em] uppercase ring-1 ${earner.tierClass}`}
+                    >
+                      {earner.tier}
+                    </span>
+                  ) : null}
+                  <span className="inline-flex items-center gap-1 text-[11.5px] text-[#64748B]">
+                    <span aria-hidden>{earner.flag}</span>
+                    {earner.country}
+                  </span>
+                </div>
+                <div className="mt-2 h-1.5 w-full max-w-[320px] overflow-hidden rounded-full bg-[#EEF2F7]">
+                  <span
+                    className="block h-full rounded-full bg-[#1D4ED8]"
+                    style={{ width: `${earner.progress}%` }}
+                  />
+                </div>
+              </div>
+
+              <p className="shrink-0 text-[15px] font-semibold tabular-nums text-[#16A34A] sm:text-[17px]">
+                {earner.amount}
+              </p>
+            </li>
+          ))}
+        </ol>
+
+        <div className="mt-6 flex flex-col items-center gap-3">
+          <Link
+            href="/signup"
+            aria-label="Join free and compete on the leaderboard"
+            data-track="join-free"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] px-6 text-[13px] font-semibold text-white transition-colors hover:bg-[#1E40AF]"
+          >
+            Join To Compete
+            <ArrowRight size={15} aria-hidden />
+          </Link>
+          <p className="text-center text-[11.5px] leading-5 text-[#94A3B8]">
+            * Sample leaderboard from early test data. Not a promise of earnings.
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Testimonials() {
+  return (
+    <section id="stories" className="scroll-mt-20 border-y border-[#EEF2F7] bg-[#FAFBFC]">
+      <div className="mx-auto max-w-[1200px] px-5 py-16 sm:px-8 lg:py-24">
+        <div className="max-w-[640px]">
+          <h2 className="text-[28px] leading-tight font-semibold tracking-[-0.03em] text-[#0B1A33] sm:text-[36px]">
+            Why They Stayed? They Were Scared Too
+          </h2>
+          <p className="mt-2 text-[14px] leading-6 text-[#64748B]">
+            Nobody joins a new network feeling certain. These are the moments that changed their mind.
+          </p>
+        </div>
+
+        <TrustTestimonials />
       </div>
     </section>
   );
@@ -878,6 +1179,9 @@ export default async function Home() {
         <Hero />
         <TrustBar />
         <Offers />
+        <CaseStudy />
+        <Leaderboard />
+        <Testimonials />
         <HowItWorks />
         <PayoutMethods />
         <WhyUs />
@@ -887,6 +1191,7 @@ export default async function Home() {
         <FinalCta />
       </main>
       <SiteFooter />
+      <StarterKitPopup />
     </div>
   );
 }
