@@ -23,7 +23,7 @@ export function LegalShell({
           {title}
         </h1>
         <p className="mt-4 max-w-[62ch] text-[14.5px] leading-7 text-[#475569]">{intro}</p>
-        <p className="mt-3 text-[12px] font-medium text-[#94A3B8]">Last Updated: December 2026</p>
+        <p className="mt-3 text-[12px] font-medium text-[#64748B]">Last Updated: December 2026</p>
 
         <div className="mt-10 space-y-9 border-t border-[#EEF2F7] pt-9">{children}</div>
 

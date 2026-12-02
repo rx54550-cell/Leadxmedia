@@ -86,8 +86,16 @@ export async function proxy(req: NextRequest) {
   const request = { headers: forwarded(req) };
   const pass = () => NextResponse.next({ request });
   const host = req.headers.get("host") ?? "";
-  if (!host || host === appHost() || host.startsWith("localhost") || host.startsWith("127.0.0.1"))
+  if (!host || host === appHost() || host.startsWith("localhost") || host.startsWith("127.0.0.1")) {
+    // The homepage is static now, so a signed-in visitor is sent to the dashboard here instead of
+    // by reading the session during render. Cookie presence is enough: /app validates the session.
+    const signedIn = req.cookies
+      .getAll()
+      .some((cookie) => cookie.name.endsWith("better-auth.session_token"));
+    if (signedIn && req.nextUrl.pathname === "/")
+      return NextResponse.redirect(new URL("/app", req.url));
     return pass();
+  }
   const name = host.split(":")[0]!.toLowerCase();
   if (!/^[a-z0-9.-]{1,253}$/.test(name)) return pass();
   const { slug, home } = await programFor(name);

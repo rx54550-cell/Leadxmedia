@@ -99,10 +99,25 @@ const config: NextConfig = {
   },
   // Cache-Control for /op.js and /embed.js is set by their route handlers (ETag + versioned URLs)
   async headers() {
-    return securityHeaders({
-      appUrl: process.env.BETTER_AUTH_URL || process.env.APP_URL || "http://localhost:3000",
-      dev: process.env.NODE_ENV !== "production",
-    });
+    return [
+      ...securityHeaders({
+        appUrl: process.env.BETTER_AUTH_URL || process.env.APP_URL || "http://localhost:3000",
+        dev: process.env.NODE_ENV !== "production",
+      }),
+      // The icon is a public static file; without this Next serves it with max-age=0.
+      {
+        source: "/favicon.svg",
+        headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }],
+      },
+      {
+        source: "/favicon.ico",
+        headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }],
+      },
+      {
+        source: "/checkout-icon.png",
+        headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }],
+      },
+    ];
   },
 };
 

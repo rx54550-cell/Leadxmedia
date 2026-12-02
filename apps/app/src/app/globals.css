@@ -35,6 +35,12 @@ html:has(.marketing) body {
   color-scheme: light;
 }
 
+/* A visible focus ring on every public-page control, including FAQ summaries. */
+.marketing :where(a, button, summary, input, select, textarea):focus-visible {
+  outline: 2px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
 /*
  * Desktop app shell (sidebar from 1024px; tablets in portrait get the phone layout with the tab bar):
  * the panel scrolls, the page never does. Without this, anything a browser or an extension adds after

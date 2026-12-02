@@ -18,7 +18,6 @@ import {
 } from "@leadxmedia/ui/icons";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import {
   ObjectionBar,
   StarterKitPopup,
@@ -26,7 +25,6 @@ import {
 } from "@/components/marketing/home-experience";
 import { SiteFooter, SiteHeader } from "@/components/marketing/site";
 import { SITE_URL } from "@/lib/site";
-import { currentUser } from "@/server/context";
 
 const TITLE = "LeadXMedia - Best CPA Network 2026 | Earn Money Promoting Offers";
 const DESCRIPTION =
@@ -60,12 +58,6 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = { themeColor: "#FFFFFF" };
-
-/** Days from today (UTC) to the next Monday; 0 means today is payout day. */
-function daysToMonday(now = new Date()) {
-  const day = now.getUTCDay();
-  return (1 - day + 7) % 7;
-}
 
 /**
  * Trust bar. The previous version showed payouts and publisher counts that no
@@ -259,7 +251,7 @@ function EarningsChart() {
       </svg>
       <div className="mt-1 flex gap-2">
         {days.map((day, index) => (
-          <span key={index} className="flex-1 text-center text-[10px] font-medium text-[#94A3B8]">
+          <span key={index} className="flex-1 text-center text-[10px] font-medium text-[#64748B]">
             {day}
           </span>
         ))}
@@ -283,7 +275,7 @@ function HeroCard() {
 
         <div className="mt-5 flex items-end justify-between gap-3">
           <div>
-            <p className="text-[11px] font-medium tracking-[0.08em] text-[#94A3B8] uppercase">Today&apos;s Earnings</p>
+            <p className="text-[11px] font-medium tracking-[0.08em] text-[#64748B] uppercase">Today&apos;s Earnings</p>
             <p className="mt-1 text-[38px] leading-none font-semibold tracking-[-0.04em] tabular-nums text-[#0B1A33]">
               $1,240.50
             </p>
@@ -300,7 +292,7 @@ function HeroCard() {
 
         <div className="mt-5 flex items-center justify-between border-t border-[#F1F5F9] pt-4">
           <div>
-            <p className="text-[10px] font-medium tracking-[0.08em] text-[#94A3B8] uppercase">Next global payout</p>
+            <p className="text-[10px] font-medium tracking-[0.08em] text-[#64748B] uppercase">Next global payout</p>
             <p className="mt-0.5 text-[13px] font-semibold text-[#0B1A33]">Monday · Payoneer</p>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#EFF6FF] px-2.5 py-1.5 text-[10.5px] font-semibold text-[#1D4ED8]">
@@ -315,7 +307,7 @@ function HeroCard() {
           <BadgeCheck size={14} />
         </span>
         <span>
-          <span className="block text-[10px] font-medium text-[#94A3B8]">Payout sent</span>
+          <span className="block text-[10px] font-medium text-[#64748B]">Payout sent</span>
           <span className="block text-[12px] font-semibold text-[#0B1A33]">$842.00</span>
         </span>
       </div>
@@ -370,7 +362,7 @@ function Hero() {
             </Link>
           </div>
 
-          <ObjectionBar initialDays={daysToMonday()} />
+          <ObjectionBar />
 
           <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 text-[12.5px] font-medium text-[#64748B]">
             <span className="inline-flex items-center gap-1.5">
@@ -463,13 +455,13 @@ function Offers() {
                   <h3 className="text-[15px] font-semibold text-[#0B1A33]">{offer.name}</h3>
                   <div className="mt-4 flex items-end justify-between gap-3">
                     <div>
-                      <p className="text-[10px] font-semibold tracking-[0.1em] text-[#94A3B8] uppercase">Payout</p>
+                      <p className="text-[10px] font-semibold tracking-[0.1em] text-[#64748B] uppercase">Payout</p>
                       <p className="mt-0.5 text-[27px] leading-none font-semibold tracking-[-0.035em] text-[#16A34A]">
                         {offer.payout}
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className="text-[10px] font-semibold tracking-[0.1em] text-[#94A3B8] uppercase">EPC</p>
+                      <p className="text-[10px] font-semibold tracking-[0.1em] text-[#64748B] uppercase">EPC</p>
                       <p className="mt-0.5 text-[15px] font-semibold tabular-nums text-[#0B1A33]">{offer.epc}</p>
                     </div>
                   </div>
@@ -488,7 +480,7 @@ function Offers() {
           })}
         </div>
 
-        <p className="mt-6 text-[11.5px] leading-5 text-[#94A3B8]">
+        <p className="mt-6 text-[11.5px] leading-5 text-[#64748B]">
           * Example offers and payouts are shown for illustration. Live offers, countries and rates vary
           and are confirmed inside your account.
         </p>
@@ -558,7 +550,7 @@ function CaseStudy() {
                   </p>
                   <p className="mt-0.5 text-[24px] font-semibold tracking-[-0.03em] text-[#4ADE80]">$84.00</p>
                 </div>
-                <p className="mt-3 text-[10px] font-medium tracking-[0.08em] text-white/35 uppercase">
+                <p className="mt-3 text-[10px] font-medium tracking-[0.08em] text-white/60 uppercase">
                   Sample story
                 </p>
               </div>
@@ -585,7 +577,7 @@ function CaseStudy() {
                     {index + 1}
                   </span>
                   <div className="min-w-0">
-                    <p className="text-[10px] font-semibold tracking-[0.12em] text-[#94A3B8] uppercase">
+                    <p className="text-[10px] font-semibold tracking-[0.12em] text-[#64748B] uppercase">
                       {stage.label}
                     </p>
                     <p className="mt-1 text-[14.5px] leading-7 text-[#0B1A33]">{stage.text}</p>
@@ -594,7 +586,7 @@ function CaseStudy() {
               ))}
             </ol>
 
-            <p className="mt-6 text-[11.5px] leading-5 text-[#94A3B8]">
+            <p className="mt-6 text-[11.5px] leading-5 text-[#64748B]">
               * Sample story from early test publisher. Results vary by traffic &amp; effort.
             </p>
 
@@ -660,7 +652,7 @@ const EARNERS = [
     amount: "$2,780",
     progress: 57,
     tier: null,
-    medal: "bg-[#F8FAFC] text-[#94A3B8]",
+    medal: "bg-[#F8FAFC] text-[#64748B]",
     tierClass: "",
   },
   {
@@ -672,7 +664,7 @@ const EARNERS = [
     amount: "$2,410",
     progress: 50,
     tier: null,
-    medal: "bg-[#F8FAFC] text-[#94A3B8]",
+    medal: "bg-[#F8FAFC] text-[#64748B]",
     tierClass: "",
   },
 ] as const;
@@ -760,7 +752,7 @@ function Leaderboard() {
             Join To Compete
             <ArrowRight size={15} aria-hidden />
           </Link>
-          <p className="text-center text-[11.5px] leading-5 text-[#94A3B8]">
+          <p className="text-center text-[11.5px] leading-5 text-[#64748B]">
             * Sample leaderboard from early test data. Not a promise of earnings.
           </p>
         </div>
@@ -946,7 +938,7 @@ function RecentPayouts() {
                     {payout.flag} {payout.country}
                   </span>
                 </p>
-                <p className="mt-0.5 text-[12px] text-[#94A3B8]">
+                <p className="mt-0.5 text-[12px] text-[#64748B]">
                   {payout.method} · {payout.time}
                 </p>
               </div>
@@ -959,7 +951,7 @@ function RecentPayouts() {
           ))}
         </div>
 
-        <p className="mt-5 text-[11.5px] leading-5 text-[#94A3B8]">
+        <p className="mt-5 text-[11.5px] leading-5 text-[#64748B]">
           * Earnings shown are examples from early test publishers. Results vary.
         </p>
       </div>
@@ -1136,9 +1128,7 @@ function FinalCta() {
   );
 }
 
-export default async function Home() {
-  if (await currentUser()) redirect("/app");
-
+export default function Home() {
   const organizationSchema = {
     "@context": "https://schema.org",
     "@type": "Organization",

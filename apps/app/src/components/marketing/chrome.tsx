@@ -169,7 +169,7 @@ export function MarketingFooter() {
         ))}
       </div>
       <div className="border-t border-[#F1F5F9]">
-        <div className="mx-auto flex max-w-[1200px] flex-col gap-2 px-5 py-6 text-[12px] text-[#94A3B8] sm:flex-row sm:items-center sm:justify-between sm:px-8">
+        <div className="mx-auto flex max-w-[1200px] flex-col gap-2 px-5 py-6 text-[12px] text-[#64748B] sm:flex-row sm:items-center sm:justify-between sm:px-8">
           <p>© {new Date().getFullYear()} LeadXMedia. All rights reserved.</p>
           <p className="flex items-center gap-1.5">
             <span className="size-1.5 rounded-full bg-[#2563EB]" aria-hidden />

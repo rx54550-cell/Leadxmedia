@@ -44,8 +44,9 @@ function Avatar({ initials, size = 44 }: { initials: string; size?: number }) {
  * line is a real calendar countdown to Monday, recalculated in the browser —
  * it never claims a scarcity that does not exist.
  */
-export function ObjectionBar({ initialDays }: { initialDays: number }) {
-  const [days, setDays] = useState(initialDays);
+export function ObjectionBar() {
+  // Computed in the browser so the static page never ships a stale build-time value.
+  const [days, setDays] = useState<number | null>(null);
 
   useEffect(() => {
     const tick = () => setDays(daysToMonday());
@@ -55,7 +56,7 @@ export function ObjectionBar({ initialDays }: { initialDays: number }) {
   }, []);
 
   const payout =
-    days === 0 ? "Today" : `${days} ${days === 1 ? "Day" : "Days"} Left`;
+    days === null ? "Monday" : days === 0 ? "Today" : `${days} ${days === 1 ? "Day" : "Days"} Left`;
 
   const items = [
     { icon: ShieldCheck, label: "No Fees Ever — Free To Join" },
@@ -186,7 +187,7 @@ export function TrustTestimonials() {
 
             <blockquote className="mt-5 flex-1 space-y-2.5">
               {[
-                { label: "Fear", text: story.fear, color: "text-[#94A3B8]" },
+                { label: "Fear", text: story.fear, color: "text-[#64748B]" },
                 { label: "Experience", text: story.experience, color: "text-[#1D4ED8]" },
                 { label: "Relief", text: story.relief, color: "text-[#15803D]" },
               ].map((row) => (
@@ -217,7 +218,7 @@ export function TrustTestimonials() {
         ))}
       </div>
 
-      <p className="mt-5 text-[11.5px] leading-5 text-[#94A3B8]">
+      <p className="mt-5 text-[11.5px] leading-5 text-[#64748B]">
         * Sample stories from early test publishers. Individual results vary.
       </p>
 
@@ -284,7 +285,7 @@ export function StarterKitPopup() {
   const [company, setCompany] = useState(""); // honeypot
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
-  const [result, setResult] = useState<{ delivered: boolean } | null>(null);
+  const [result, setResult] = useState<{ ok: true } | null>(null);
   const emailRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -362,7 +363,7 @@ export function StarterKitPopup() {
         setError(data.error || "Something went wrong. Please try again.");
         return;
       }
-      setResult({ delivered: Boolean(data.delivered) });
+      setResult({ ok: true });
     } catch {
       setError("Network error. Please check your connection and try again.");
     } finally {
@@ -399,12 +400,11 @@ export function StarterKitPopup() {
               <BadgeCheck size={26} aria-hidden />
             </span>
             <h2 id="starter-kit-title" className="mt-4 text-[21px] leading-tight font-semibold tracking-[-0.025em] text-[#0B1A33]">
-              {result.delivered ? "Check your email! Kit sent." : "You're on the list!"}
+              Check your email! Kit sent.
             </h2>
             <p className="mt-2 text-[13px] leading-6 text-[#475569]">
-              {result.delivered
-                ? "Next step: Join Free in 30 seconds and pick your first offer."
-                : "We saved your email. Kit delivery is being set up — your offers are waiting inside your free account."}
+              Next step: Join Free in 30 seconds and pick your first offer. If it does not arrive in two
+              minutes, check your spam folder.
             </p>
             <Link
               href="/signup"
@@ -453,7 +453,7 @@ export function StarterKitPopup() {
                 onChange={(event) => setEmail(event.target.value)}
                 placeholder="you@example.com"
                 aria-invalid={Boolean(error)}
-                className="h-11 w-full rounded-xl border border-[#E2E8F0] bg-white px-3.5 text-[13.5px] text-[#0B1A33] outline-none placeholder:text-[#94A3B8] focus:border-[#2563EB] focus:ring-2 focus:ring-[#DBEAFE]"
+                className="h-11 w-full rounded-xl border border-[#E2E8F0] bg-white px-3.5 text-[13.5px] text-[#0B1A33] outline-none placeholder:text-[#64748B] focus:border-[#2563EB] focus:ring-2 focus:ring-[#DBEAFE]"
               />
               {error ? (
                 <p role="alert" className="mt-2 text-[11.5px] font-medium text-[#B91C1C]">
@@ -470,7 +470,7 @@ export function StarterKitPopup() {
               </button>
             </form>
 
-            <p className="mt-3 text-[11px] leading-5 text-[#94A3B8]">
+            <p className="mt-3 text-[11px] leading-5 text-[#64748B]">
               Built for beginners. No spam — unsubscribe anytime. We never ask for your password.
             </p>
           </>

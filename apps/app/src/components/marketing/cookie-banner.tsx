@@ -15,6 +15,14 @@ export function CookieBanner() {
 
   useEffect(() => {
     try {
+      // ?consent=accepted|declined previews the chosen state (screenshots/QA) and
+      // behaves exactly like pressing the matching button.
+      const preview = new URLSearchParams(window.location.search).get("consent");
+      if (preview === "accepted" || preview === "declined") {
+        window.localStorage.setItem(STORAGE_KEY, preview);
+        document.cookie = `${STORAGE_KEY}=${preview}; path=/; max-age=31536000; samesite=lax`;
+        return;
+      }
       if (!window.localStorage.getItem(STORAGE_KEY)) setVisible(true);
     } catch {
       // private mode / storage blocked: still ask once per page view

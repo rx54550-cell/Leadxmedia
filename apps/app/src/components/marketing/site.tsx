@@ -184,7 +184,7 @@ export function SiteFooter() {
         </div>
 
         <div className="border-t border-[#EEF2F7]">
-          <div className="mx-auto flex max-w-[1200px] flex-col gap-3 px-5 py-6 text-[12px] text-[#94A3B8] sm:px-8">
+          <div className="mx-auto flex max-w-[1200px] flex-col gap-3 px-5 py-6 text-[12px] text-[#64748B] sm:px-8">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <p>© 2026 LeadXMedia. All Rights Reserved.</p>
               <p className="flex items-center gap-1.5">
