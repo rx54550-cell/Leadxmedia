@@ -13,13 +13,15 @@ export function contentSecurityPolicy(opts: { dev: boolean; https: boolean; fram
     // Next.js inlines its bootstrap scripts and the theme script in app/layout.tsx; a nonce CSP needs a
     // per-request nonce from proxy.ts and a layout change, so inline stays allowed for now
     // challenges.cloudflare.com: the Turnstile captcha (server/captcha.ts), only loaded when its keys are set
-    `script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com${opts.dev ? " 'unsafe-eval'" : ""}`,
+    // googletagmanager / connect.facebook.net: opt-in GA4 and Meta Pixel (app/layout.tsx), only when the
+    // NEXT_PUBLIC_GA_ID / NEXT_PUBLIC_META_PIXEL_ID env vars are set
+    `script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://www.googletagmanager.com https://connect.facebook.net${opts.dev ? " 'unsafe-eval'" : ""}`,
     "style-src 'self' 'unsafe-inline'",
     // program logos and partner avatars are arbitrary https images
     // http logos only on plain-http self-hosted installs; an https app would block them as mixed content
     `img-src 'self' data: blob: https:${opts.https ? "" : " http:"}`,
     "font-src 'self' data:",
-    `connect-src 'self'${opts.dev ? " ws: wss:" : ""}`,
+    `connect-src 'self' https://www.google-analytics.com https://region1.google-analytics.com https://www.googletagmanager.com https://connect.facebook.net${opts.dev ? " ws: wss:" : ""}`,
     "frame-src 'self' https://challenges.cloudflare.com",
     "worker-src 'self' blob:",
     "object-src 'none'",
@@ -50,10 +52,13 @@ export function securityHeaders(opts: { appUrl: string; dev: boolean }) {
       headers: [
         {
           key: "Content-Security-Policy",
-          value: contentSecurityPolicy({ ...opts, https, frameAncestors: "'self'" }),
+          value: contentSecurityPolicy({ ...opts, https, frameAncestors: "'none'" }),
         },
-        { key: "X-Frame-Options", value: "SAMEORIGIN" },
+        // Public pages and the dashboard must never be framed by another site.
+        // /embed/* is the only route allowed to be framed, and it is excluded above.
+        { key: "X-Frame-Options", value: "DENY" },
         { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+        { key: "X-DNS-Prefetch-Control", value: "on" },
       ],
     },
     {

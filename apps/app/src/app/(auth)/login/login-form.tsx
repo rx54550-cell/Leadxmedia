@@ -153,6 +153,9 @@ export function LoginForm({
         <Button type="submit" variant="primary" size="lg" loading={loading} className="mt-1 w-full">
           {twoFactor ? "Verify" : "Sign in"}
         </Button>
+        <p className="mt-3 text-center text-[11.5px] leading-5 text-[#94A3B8]">
+          🔒 We never ask for your password — not by email, chat or phone.
+        </p>
       </form>
     </AuthCard>
   );

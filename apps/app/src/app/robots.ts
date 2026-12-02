@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { SITE_URL } from "@/lib/site";
 
 /**
  * The app's own pages: program pages (/p/...) may be found, the dashboard, admin, API and the demo button
@@ -9,5 +10,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       { userAgent: "*", allow: "/p/", disallow: ["/app", "/admin", "/api/", "/demo", "/embed", "/invite"] },
     ],
+    sitemap: `${SITE_URL}/sitemap.xml`,
+    host: SITE_URL,
   };
 }

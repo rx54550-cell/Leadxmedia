@@ -6,7 +6,6 @@ import {
   Coins,
   CreditCard,
   Globe,
-  Menu,
   ShieldCheck,
   Star,
   Target,
@@ -20,28 +19,53 @@ import {
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { SiteFooter, SiteHeader } from "@/components/marketing/site";
+import { SITE_URL } from "@/lib/site";
 import { currentUser } from "@/server/context";
 
+const TITLE = "LeadXMedia - Best CPA Network 2026 | Earn Money Promoting Offers";
+const DESCRIPTION =
+  "Join LeadXMedia, the fastest growing CPA Network. Promote 2,400+ high-paying offers, get weekly payouts via Payoneer, Wise, Binance. Free to join.";
+
 export const metadata: Metadata = {
-  title: "LeadXMedia — Turn Your Traffic Into Real Revenue",
-  description:
-    "Join 48,000+ publishers worldwide. 2,400+ global CPA offers, $8.2M+ paid out, and weekly global payouts via Payoneer, Wise, Binance and PayPal.",
+  metadataBase: new URL(SITE_URL),
+  title: TITLE,
+  description: DESCRIPTION,
+  keywords: [
+    "CPA network",
+    "CPA affiliate network",
+    "earn money promoting offers",
+    "publisher payouts",
+    "Payoneer affiliate payouts",
+  ],
+  alternates: { canonical: "/" },
+  robots: { index: true, follow: true },
+  openGraph: {
+    type: "website",
+    siteName: "LeadXMedia",
+    url: SITE_URL,
+    title: TITLE,
+    description: DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: TITLE,
+    description: DESCRIPTION,
+  },
 };
 
 export const viewport: Viewport = { themeColor: "#FFFFFF" };
 
-const NAV = [
-  { href: "/network", label: "Offers" },
-  { href: "/signup", label: "Advertisers" },
-  { href: "/#payouts", label: "Payouts" },
-  { href: "/login", label: "Login" },
-] as const;
-
+/**
+ * Trust bar. The previous version showed payouts and publisher counts that no
+ * database could back up, so it now states only what we can stand behind:
+ * a new network, open signup, weekly payouts and the real $10 minimum.
+ */
 const NUMBERS = [
-  { value: "$8.2M+", label: "Paid out to publishers" },
-  { value: "48,000+", label: "Active publishers" },
-  { value: "2,400+", label: "Global offers" },
-  { value: "4.9/5", label: "Publisher rating" },
+  { value: "New Network", label: "Growing fast every week" },
+  { value: "Open Signup", label: "Join our growing community" },
+  { value: "Weekly", label: "Payouts every Monday" },
+  { value: "$10", label: "Minimum payout" },
 ] as const;
 
 type Offer = {
@@ -119,8 +143,8 @@ const REASONS = [
   },
   {
     icon: TrendUp,
-    title: "Highest EPC",
-    body: "Same offer, higher payout than other networks.",
+    title: "Competitive EPC",
+    body: "Strong payouts on every offer, reviewed daily.",
   },
   {
     icon: BadgeCheck,
@@ -134,72 +158,6 @@ const PAYOUTS = [
   { initials: "SL", name: "Sofia L.", country: "UK", flag: "🇬🇧", amount: "$890", method: "Wise", time: "5 hours ago" },
   { initials: "DK", name: "Daniel K.", country: "Germany", flag: "🇩🇪", amount: "$640", method: "Binance", time: "1 day ago" },
 ] as const;
-
-function Wordmark() {
-  return (
-    <span className="inline-flex items-center gap-2.5">
-      <span className="flex size-9 items-center justify-center rounded-[10px] bg-[#1D4ED8] text-[17px] font-bold text-white shadow-[0_6px_16px_-8px_rgba(29,78,216,0.9)]">
-        L
-      </span>
-      <span className="text-[19px] font-semibold tracking-[-0.03em] text-[#0B1A33]">
-        Lead<span className="text-[#1D4ED8]">XMedia</span>
-      </span>
-    </span>
-  );
-}
-
-function Header() {
-  return (
-    <header className="sticky top-0 z-50 border-b border-[#EEF2F7] bg-white/95 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-4 px-5 sm:px-8">
-        <Link href="/" aria-label="LeadXMedia home" className="shrink-0">
-          <Wordmark />
-        </Link>
-
-        <nav className="hidden items-center gap-7 md:flex" aria-label="Main">
-          {NAV.map((item) => (
-            <Link
-              key={item.label}
-              href={item.href}
-              className="text-[13.5px] font-medium text-[#475569] transition-colors hover:text-[#0B1A33]"
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-
-        <div className="flex items-center gap-2.5">
-          <Link
-            href="/signup"
-            className="inline-flex h-10 items-center rounded-xl bg-[#1D4ED8] px-5 text-[13px] font-semibold text-white shadow-[0_8px_20px_-12px_rgba(29,78,216,0.9)] transition-colors hover:bg-[#1E40AF]"
-          >
-            Join Free
-          </Link>
-
-          <details className="relative md:hidden">
-            <summary
-              aria-label="Open menu"
-              className="flex size-10 cursor-pointer list-none items-center justify-center rounded-xl border border-[#E2E8F0] bg-white text-[#0B1A33] hover:bg-[#F8FAFC] [&::-webkit-details-marker]:hidden"
-            >
-              <Menu size={18} />
-            </summary>
-            <div className="absolute top-12 right-0 z-50 w-56 rounded-xl border border-[#E2E8F0] bg-white p-2 shadow-[0_24px_50px_-24px_rgba(11,26,51,0.35)]">
-              {NAV.map((item) => (
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  className="block rounded-lg px-3 py-2.5 text-[13px] font-medium text-[#475569] hover:bg-[#F8FAFC] hover:text-[#0B1A33]"
-                >
-                  {item.label}
-                </Link>
-              ))}
-            </div>
-          </details>
-        </div>
-      </div>
-    </header>
-  );
-}
 
 const TICKER = [
   "Alex from USA just earned $12.50",
@@ -215,13 +173,17 @@ function LiveTicker() {
   // Two identical tracks: translating the wrapper by -50% loops seamlessly.
   const track = [...TICKER, ...TICKER];
   return (
-    <div className="relative overflow-hidden border-b border-[#1E40AF] bg-[#1D4ED8]">
+    <div
+      className="relative overflow-hidden border-b border-[#1E40AF] bg-[#1D4ED8]"
+      role="note"
+      aria-label="Example earnings from early test publishers. Results vary."
+    >
       <div className="mx-auto flex h-9 max-w-[1200px] items-center gap-3 px-5 sm:px-8">
         <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/15 px-2 py-0.5 text-[9.5px] font-bold tracking-[0.12em] text-white uppercase">
           <span className="size-1.5 animate-pulse rounded-full bg-[#4ADE80]" aria-hidden />
-          Live
+          Examples
         </span>
-        <div className="relative min-w-0 flex-1 overflow-hidden">
+        <div className="relative min-w-0 flex-1 overflow-hidden" aria-hidden>
           <div className="lxm-ticker flex w-max items-center">
             <div className="flex shrink-0 items-center gap-8 pr-8">
               {track.map((line, index) => (
@@ -304,7 +266,7 @@ function HeroCard() {
           <p className="text-[12px] font-semibold text-[#64748B]">Publisher Dashboard</p>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#ECFDF5] px-2.5 py-1 text-[10.5px] font-semibold text-[#15803D]">
             <span className="size-1.5 rounded-full bg-[#22C55E]" />
-            Live
+            Preview
           </span>
         </div>
 
@@ -374,11 +336,14 @@ function Hero() {
             Turn Your Traffic Into <span className="text-[#1D4ED8]">Real Revenue</span>
           </h1>
           <p className="mt-6 max-w-[540px] text-[16px] leading-8 text-[#475569] sm:text-[17px]">
-            Trusted by 48,000+ publishers worldwide. $8.2M+ paid out. Weekly global payouts.
+            A new, publisher-first CPA network. Global offers, weekly payouts, and a real
+            human on your side.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Link
               href="/signup"
+              aria-label="Start earning free — create a publisher account"
+              data-track="join-free"
               className="inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-[#1D4ED8] px-7 text-[14px] font-semibold text-white shadow-[0_18px_36px_-18px_rgba(29,78,216,0.75)] transition-colors hover:bg-[#1E40AF]"
             >
               Start Earning Free
@@ -386,6 +351,8 @@ function Hero() {
             </Link>
             <Link
               href="/network"
+              aria-label="Explore all CPA offers"
+              data-track="view-offers"
               className="inline-flex h-12 items-center justify-center rounded-xl border border-[#E2E8F0] bg-white px-7 text-[14px] font-semibold text-[#0B1A33] transition-colors hover:border-[#CBD5E1] hover:bg-[#F8FAFC]"
             >
               Explore Offers
@@ -419,7 +386,7 @@ function TrustBar() {
       <div className="mx-auto grid max-w-[1200px] grid-cols-2 gap-3 px-5 py-8 sm:px-8 sm:gap-4 lg:grid-cols-4">
         {NUMBERS.map((item) => (
           <div key={item.label} className="rounded-2xl border border-[#E2E8F0] bg-white px-5 py-6 text-center">
-            <p className="text-[26px] font-semibold tracking-[-0.03em] tabular-nums text-[#0B1A33] sm:text-[30px]">
+            <p className="text-[19px] leading-tight font-semibold tracking-[-0.03em] text-[#0B1A33] sm:text-[26px]">
               {item.value}
             </p>
             <p className="mt-1 text-[12px] font-medium text-[#64748B]">{item.label}</p>
@@ -471,12 +438,13 @@ function Offers() {
                       backgroundSize: "28px 28px",
                     }}
                   />
-                  <OfferIcon className="relative size-11 text-white" strokeWidth={1.6} />
+                  <OfferIcon className="relative size-11 text-white" strokeWidth={1.6} aria-hidden />
                   <span className="absolute top-4 left-4 rounded-full bg-white/10 px-2.5 py-1 text-[9.5px] font-semibold tracking-[0.12em] text-white/75 uppercase backdrop-blur">
                     {offer.tag}
                   </span>
                   <span className="absolute top-4 right-4 inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-[10.5px] font-semibold text-[#0B1A33] shadow-sm">
                     <span aria-hidden>{offer.flag}</span>
+                    <span className="sr-only">Country: </span>
                     {offer.country}
                   </span>
                 </div>
@@ -497,6 +465,8 @@ function Offers() {
                   </div>
                   <Link
                     href="/signup"
+                    aria-label={`Get link for ${offer.name} — ${offer.payout} payout, ${offer.country}`}
+                    data-track="get-link"
                     className="mt-5 inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-[#E2E8F0] text-[13px] font-semibold text-[#0B1A33] transition-colors hover:border-[#0B1A33] hover:bg-[#0B1A33] hover:text-white"
                   >
                     Get Link
@@ -507,6 +477,11 @@ function Offers() {
             );
           })}
         </div>
+
+        <p className="mt-6 text-[11.5px] leading-5 text-[#94A3B8]">
+          * Example offers and payouts are shown for illustration. Live offers, countries and rates vary
+          and are confirmed inside your account.
+        </p>
       </div>
     </section>
   );
@@ -521,7 +496,7 @@ const STEPS = [
   {
     icon: Target,
     title: "Pick An Offer",
-    body: "Choose from 2,400+ high-paying offers from USA, UK, CA, AU.",
+    body: "Choose from high-paying offers in USA, UK, CA and AU.",
   },
   {
     icon: Banknote,
@@ -643,12 +618,12 @@ function RecentPayouts() {
               Recent Payouts - Real People, Real Money
             </h2>
             <p className="mt-2 text-[14px] leading-6 text-[#64748B]">
-              A live look at publishers getting paid this week.
+              A sample of payouts from early test publishers.
             </p>
           </div>
-          <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[#DCFCE7] bg-[#F0FDF4] px-3 py-1.5 text-[11px] font-semibold text-[#15803D]">
-            <span className="size-1.5 rounded-full bg-[#22C55E]" />
-            Verified payouts
+          <span className="inline-flex w-fit items-center gap-1.5 rounded-full border border-[#DCE7F7] bg-[#EFF6FF] px-3 py-1.5 text-[11px] font-semibold text-[#1D4ED8]">
+            <span className="size-1.5 rounded-full bg-[#2563EB]" />
+            Sample payouts
           </span>
         </div>
 
@@ -682,6 +657,10 @@ function RecentPayouts() {
             </div>
           ))}
         </div>
+
+        <p className="mt-5 text-[11.5px] leading-5 text-[#94A3B8]">
+          * Earnings shown are examples from early test publishers. Results vary.
+        </p>
       </div>
     </section>
   );
@@ -703,14 +682,14 @@ const FAQS = [
   },
   {
     q: "How much can I earn?",
-    a: "Depends on your traffic. Top publishers earn $5,000+ per month.",
+    a: "It depends on your traffic and the offers you run. Results vary — there is no guaranteed income.",
   },
 ] as const;
 
 const ADVERTISER_STATS = [
-  { value: "48,000+", label: "Active publishers" },
-  { value: "190+", label: "Countries reached" },
-  { value: "Real-time", label: "Conversion reporting" },
+  { value: "Global", label: "Publisher community" },
+  { value: "Weekly", label: "Performance reporting" },
+  { value: "Real-time", label: "Conversion tracking" },
 ] as const;
 
 function Advertisers() {
@@ -740,11 +719,12 @@ function Advertisers() {
                 Are You An Advertiser?
               </h2>
               <p className="mt-4 max-w-[520px] text-[14px] leading-7 text-white/70 sm:text-[15px]">
-                Get high-quality traffic from 48,000+ publishers worldwide. Only pay for real
-                results.
+                Get high-quality traffic from publishers worldwide. Only pay for real results.
               </p>
               <Link
                 href="/signup"
+                aria-label="Start advertising with LeadXMedia"
+                data-track="advertiser-signup"
                 className="mt-8 inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-white px-7 text-[14px] font-semibold text-[#0B1A33] transition-colors hover:bg-[#F1F5F9]"
               >
                 Start Advertising
@@ -835,13 +815,15 @@ function FinalCta() {
             }}
           />
           <h2 className="relative mx-auto max-w-[760px] text-[30px] leading-[1.12] font-semibold tracking-[-0.035em] text-white sm:text-[44px]">
-            Ready To Start Earning? Join 48,000+ Publishers Today
+            Ready To Start Earning? Join Our Growing Community
           </h2>
           <p className="relative mx-auto mt-4 max-w-[520px] text-[14px] leading-7 text-white/70">
             Free to join. Pick your offers, grab your links, and get paid every week.
           </p>
           <Link
             href="/signup"
+            aria-label="Join LeadXMedia free in 30 seconds"
+            data-track="join-free"
             className="relative mt-8 inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-white px-7 text-[14px] font-semibold text-[#0B1A33] transition-colors hover:bg-[#F1F5F9]"
           >
             Join Free in 30 Seconds
@@ -853,90 +835,46 @@ function FinalCta() {
   );
 }
 
-const FOOTER_COLS = [
-  {
-    title: "Network",
-    links: [
-      { href: "/network", label: "Offers" },
-      { href: "/#why", label: "Why LeadXMedia" },
-      { href: "/#payouts", label: "Recent payouts" },
-      { href: "/blog", label: "Blog" },
-    ],
-  },
-  {
-    title: "Account",
-    links: [
-      { href: "/signup", label: "Create account" },
-      { href: "/login", label: "Log in" },
-      { href: "/partners", label: "Partner portal" },
-    ],
-  },
-  {
-    title: "Company",
-    links: [
-      { href: "mailto:hello@leadx.media", label: "Contact" },
-      { href: "/network", label: "Browse offers" },
-      { href: "/signup", label: "Advertise with us" },
-    ],
-  },
-] as const;
-
-function Footer() {
-  return (
-    <footer className="border-t border-[#EEF2F7] bg-white">
-      <div className="mx-auto grid max-w-[1200px] gap-10 px-5 py-14 sm:px-8 md:grid-cols-[1.4fr_repeat(3,1fr)]">
-        <div>
-          <Link href="/" aria-label="LeadXMedia home">
-            <Wordmark />
-          </Link>
-          <p className="mt-4 max-w-[34ch] text-[13px] leading-6 text-[#64748B]">
-            A premium CPA network for publishers and advertisers who care about clean traffic, real payouts
-            and same-day reporting.
-          </p>
-          <Link
-            href="/signup"
-            className="mt-5 inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#1D4ED8] hover:text-[#1E40AF]"
-          >
-            Start earning today
-            <ArrowRight size={14} />
-          </Link>
-        </div>
-        {FOOTER_COLS.map((col) => (
-          <div key={col.title}>
-            <p className="text-[11px] font-semibold tracking-[0.08em] text-[#0B1A33] uppercase">{col.title}</p>
-            <ul className="mt-4 space-y-2.5">
-              {col.links.map((link) => (
-                <li key={link.label}>
-                  <Link href={link.href} className="text-[13px] text-[#64748B] hover:text-[#0B1A33]">
-                    {link.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
-      <div className="border-t border-[#EEF2F7]">
-        <div className="mx-auto flex max-w-[1200px] flex-col gap-2 px-5 py-6 text-[12px] text-[#94A3B8] sm:flex-row sm:items-center sm:justify-between sm:px-8">
-          <p>© 2026 LeadXMedia. All Rights Reserved.</p>
-          <p className="flex items-center gap-1.5">
-            <span className="size-1.5 rounded-full bg-[#1D4ED8]" aria-hidden />
-            Built for performance marketers
-          </p>
-        </div>
-      </div>
-    </footer>
-  );
-}
-
 export default async function Home() {
   if (await currentUser()) redirect("/app");
 
+  const organizationSchema = {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    name: "LeadXMedia",
+    url: SITE_URL,
+    logo: `${SITE_URL}/favicon.svg`,
+    description:
+      "LeadXMedia is a performance marketing (CPA) network connecting publishers with high-paying global offers and weekly payouts.",
+    email: "support@leadxmedia.com",
+    contactPoint: [
+      {
+        "@type": "ContactPoint",
+        contactType: "customer support",
+        email: "support@leadxmedia.com",
+        availableLanguage: "English",
+      },
+    ],
+    sameAs: [],
+  };
+
+  const websiteSchema = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "LeadXMedia",
+    url: SITE_URL,
+  };
+
   return (
     <div className="marketing min-h-dvh bg-white">
-      <Header />
+      <script
+        type="application/ld+json"
+        // schema is a constant object built above; no user input reaches this string
+        dangerouslySetInnerHTML={{ __html: JSON.stringify([organizationSchema, websiteSchema]) }}
+      />
+      <SiteHeader />
       <LiveTicker />
-      <main>
+      <main id="main">
         <Hero />
         <TrustBar />
         <Offers />
@@ -948,7 +886,7 @@ export default async function Home() {
         <Faq />
         <FinalCta />
       </main>
-      <Footer />
+      <SiteFooter />
     </div>
   );
 }

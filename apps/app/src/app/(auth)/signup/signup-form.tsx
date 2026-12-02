@@ -533,7 +533,8 @@ export function SignupForm({
           </form>
 
           <p className="mt-4 text-center text-[11px] text-[#94A3B8]">
-            Secure with SSL <span className="mx-1.5">•</span> No spam, ever
+            Secure with SSL <span className="mx-1.5">•</span> No spam, ever{" "}
+            <span className="mx-1.5">•</span> We never ask for your password
           </p>
         </div>
       </main>
