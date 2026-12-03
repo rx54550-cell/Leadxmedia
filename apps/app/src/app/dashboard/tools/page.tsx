@@ -8,11 +8,12 @@ import {
   Globe,
   DotMatrix,
   Layers,
+  ShieldAlert,
   ShieldCheck,
   Play,
   Sparkles,
 } from "@leadxmedia/ui/icons";
-import { int, usd } from "@/lib/network-format";
+import { int } from "@/lib/network-format";
 import { getSession } from "@/server/auth";
 import type { LockerType } from "@leadxmedia/db";
 import {
@@ -43,7 +44,13 @@ const TYPES: { value: LockerType; label: string; hint: string; icon: typeof Shie
 const inputClass =
   "h-9 w-full rounded-lg border border-[#E2E8F0] bg-white px-2.5 text-[12px] text-[#0F172A] outline-none focus:border-[#2563EB]";
 const labelClass = "text-[10px] font-semibold tracking-[0.06em] text-[#64748B] uppercase";
-const cardClass = "rounded-xl border border-[#E2E8F0] bg-white p-4";
+const cardClass = "rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm";
+const primaryClass =
+  "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[#2563EB] px-3.5 text-[12px] font-semibold text-white hover:bg-[#1D4ED8]";
+const secondaryClass =
+  "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[#0F172A] px-3.5 text-[12px] font-semibold text-white hover:bg-[#1E293B]";
+const tertiaryClass =
+  "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3.5 text-[12px] font-semibold text-[#475569] hover:bg-[#F8FAFC]";
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -85,48 +92,75 @@ export default async function ToolsPage({
     loadError = "Could not load monetization tools from the database. Please retry.";
   }
 
+  if (loadError) {
+    return (
+      <div className="flex min-h-[55vh] items-center justify-center">
+        <div className="w-full max-w-sm rounded-2xl border border-[#FCA5A5] bg-white p-6 text-center shadow-sm">
+          <span className="mx-auto inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#FEE2E2] text-[#991B1B]">
+            <ShieldAlert size={20} aria-hidden />
+          </span>
+          <h1 className="mt-3 text-[17px] font-semibold text-[#0F172A]">Could not load tools</h1>
+          <p className="mt-1 text-[12px] text-[#64748B]">The database request failed. Your data is unchanged.</p>
+          <form action="/dashboard/tools" method="get" className="mt-4">
+            <button type="submit" className={secondaryClass}>
+              Retry
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
   const origin = appUrl();
   const offerWallLocker = lockers.find((locker) => locker.type === "offer_wall" && locker.id === created) ?? lockers.find((locker) => locker.type === "offer_wall");
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div>
         <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-[#0F172A]">Monetization tools</h1>
-        <p className="text-[12px] text-[#64748B]">Content lockers, URL/file/video lockers, offer walls, SmartLinks and landing pages — all stored in the database.</p>
+        <p className="text-[12px] text-[#64748B]">
+          {int(lockers.length)} lockers · {int(smartLinks.length)} SmartLinks · {int(landing.length)} landing pages ·
+          every value comes from the database
+        </p>
       </div>
 
       {error ? <div className="rounded-xl border border-[#FCA5A5] bg-[#FEF2F2] p-3 text-[12px] text-[#991B1B]">{error}</div> : null}
-      {loadError ? <div className="rounded-xl border border-[#FCA5A5] bg-[#FEF2F2] p-3 text-[12px] text-[#991B1B]">{loadError}</div> : null}
       {created ? <div className="rounded-xl border border-[#86EFAC] bg-[#F0FDF4] p-3 text-[12px] text-[#166534]">Locker saved. Its JS code and preview link are below.</div> : null}
       {smartCreated ? <div className="rounded-xl border border-[#86EFAC] bg-[#F0FDF4] p-3 text-[12px] text-[#166534]">SmartLink saved. Test BD and US routing below.</div> : null}
 
       <div className="grid gap-4 lg:grid-cols-[280px_1fr]">
-        <aside className="space-y-1.5">
-          {TYPES.map((entry) => {
-            const Icon = entry.icon;
-            const active = entry.value === type;
-            return (
-              <Link
-                key={entry.value}
-                href={`/dashboard/tools?type=${entry.value}`}
-                className={`flex w-full items-center gap-2 rounded-xl border px-3 py-2.5 text-left ${active ? "border-[#2563EB] bg-[#EFF6FF]" : "border-[#E2E8F0] bg-white hover:bg-[#F8FAFC]"}`}
-              >
-                <span className={`inline-flex h-8 w-8 items-center justify-center rounded-lg ${active ? "bg-[#2563EB] text-white" : "bg-[#F1F5F9] text-[#475569]"}`}>
-                  <Icon size={15} aria-hidden />
-                </span>
-                <span className="min-w-0">
-                  <span className="block text-[12px] font-semibold text-[#0F172A]">{entry.label}</span>
-                  <span className="block truncate text-[10px] text-[#64748B]">{entry.hint}</span>
-                </span>
-              </Link>
-            );
-          })}
-          <div className="mt-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-3">
-            <p className="text-[11px] font-semibold text-[#0F172A]">SmartLink</p>
-            <p className="mt-0.5 text-[10px] text-[#64748B]">One link, best GEO/device offer from DB.</p>
+        <aside className="space-y-3">
+          <div className="rounded-2xl border border-[#E2E8F0] bg-white p-2 shadow-sm">
+            <p className="px-2 py-1.5 text-[10px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">Locker type</p>
+            <div className="space-y-1">
+              {TYPES.map((entry) => {
+                const Icon = entry.icon;
+                const active = entry.value === type;
+                return (
+                  <Link
+                    key={entry.value}
+                    href={`/dashboard/tools?type=${entry.value}`}
+                    className={`flex w-full items-center gap-2 rounded-xl border px-2.5 py-2 text-left ${active ? "border-[#BFDBFE] bg-[#EFF6FF]" : "border-transparent hover:bg-[#F8FAFC]"}`}
+                  >
+                    <span className={`inline-flex h-8 w-8 items-center justify-center rounded-lg ${active ? "bg-[#2563EB] text-white" : "bg-[#F1F5F9] text-[#475569]"}`}>
+                      <Icon size={15} aria-hidden />
+                    </span>
+                    <span className="min-w-0">
+                      <span className="block text-[12px] font-semibold text-[#0F172A]">{entry.label}</span>
+                      <span className="block truncate text-[10px] text-[#64748B]">{entry.hint}</span>
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+
+          <div id="smartlink" className="rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-3 shadow-sm">
+            <p className="flex items-center gap-1.5 text-[11px] font-semibold text-[#0F172A]"><Sparkles size={12} className="text-[#2563EB]" aria-hidden /> SmartLink</p>
+            <p className="mt-0.5 text-[10px] text-[#64748B]">One link, best GEO/device offer from the database.</p>
             <form action={createSmartLinkAction} className="mt-2 space-y-1.5">
               <input name="name" placeholder="My SmartLink" className={inputClass} />
-              <button type="submit" className="inline-flex h-8 w-full items-center justify-center gap-1 rounded-lg bg-[#0F172A] text-[11px] font-semibold text-white">
+              <button type="submit" className={`${secondaryClass} h-8 w-full text-[11px]`}>
                 <Sparkles size={12} aria-hidden /> Get SmartLink
               </button>
             </form>
@@ -134,10 +168,13 @@ export default async function ToolsPage({
         </aside>
 
         <div className="space-y-4">
-          <form action={createLockerAction} className={`${cardClass} space-y-3`}>
+          <form id="create" action={createLockerAction} className={`${cardClass} space-y-3`}>
             <input type="hidden" name="type" value={type} />
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-[15px] font-semibold text-[#0F172A]">{TYPES.find((entry) => entry.value === type)?.label}</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-[15px] font-semibold text-[#0F172A]">{TYPES.find((entry) => entry.value === type)?.label}</h2>
+                <p className="text-[11px] text-[#64748B]">Fill the fields for this type, then create it.</p>
+              </div>
               <span className="rounded-md bg-[#F1F5F9] px-2 py-0.5 text-[10px] font-semibold text-[#475569]">saves to publisher_lockers</span>
             </div>
 
@@ -191,115 +228,175 @@ export default async function ToolsPage({
               </div>
             ) : null}
 
-            <button type="submit" className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#2563EB] px-3 text-[12px] font-semibold text-white hover:bg-[#1D4ED8]">
+            <button type="submit" className={primaryClass}>
               Create locker <ArrowRight size={13} aria-hidden />
             </button>
           </form>
 
-          {/* Created / saved lockers */}
-          <div className="grid gap-3 sm:grid-cols-2">
-            {lockers.map((locker) => {
-              const embed = lockerEmbed(locker.id);
-              const link = lockerLink(locker.id);
-              return (
-                <div key={locker.id} className={cardClass}>
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="truncate text-[13px] font-semibold text-[#0F172A]">{locker.name}</p>
-                      <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">{locker.type.replace("_", " ")} · {locker.unlockDuration}</p>
+          <section id="lockers" className="rounded-2xl border border-[#E2E8F0] bg-white shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] p-4">
+              <div>
+                <h2 className="text-[15px] font-semibold text-[#0F172A]">Your lockers</h2>
+                <p className="text-[11px] text-[#64748B]">{int(lockers.length)} saved · JS snippet and preview link included</p>
+              </div>
+            </div>
+            {lockers.length ? (
+              <div className="grid gap-3 p-4 sm:grid-cols-2">
+                {lockers.map((locker) => {
+                  const embed = lockerEmbed(locker.id);
+                  const link = lockerLink(locker.id);
+                  return (
+                    <div key={locker.id} className="rounded-xl border border-[#E2E8F0] p-3">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="truncate text-[13px] font-semibold text-[#0F172A]">{locker.name}</p>
+                          <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">{locker.type.replace("_", " ")} · {locker.unlockDuration}</p>
+                        </div>
+                        <span className="shrink-0 rounded-md bg-[#DCFCE7] px-1.5 py-0.5 text-[10px] font-semibold text-[#166534]">Saved</span>
+                      </div>
+                      <p className="mt-1 line-clamp-1 text-[11px] text-[#64748B]">{locker.title || locker.name}</p>
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        <a href={link} target="_blank" rel="noreferrer" className="inline-flex h-7 items-center gap-1 rounded-lg bg-[#0F172A] px-2 text-[10px] font-semibold text-white"><Play size={11} aria-hidden /> Preview</a>
+                        <CopyLogButton value={embed} label="Get JS" linkId={locker.id} kind="locker_js" />
+                        <CopyLogButton value={link} label="Copy link" linkId={locker.id} kind="locker_link" />
+                      </div>
+                      <pre className="mt-2 overflow-x-auto rounded-lg bg-[#0F172A] p-2 text-[10px] leading-4 text-[#E2E8F0]"><code>{embed}</code></pre>
                     </div>
-                    <span className="shrink-0 rounded-md bg-[#DCFCE7] px-1.5 py-0.5 text-[10px] font-semibold text-[#166534]">Saved</span>
-                  </div>
-                  <p className="mt-1 line-clamp-1 text-[11px] text-[#64748B]">{locker.title || locker.name}</p>
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    <a href={link} target="_blank" rel="noreferrer" className="inline-flex h-7 items-center gap-1 rounded-lg bg-[#0F172A] px-2 text-[10px] font-semibold text-white"><Play size={11} aria-hidden /> Preview</a>
-                    <CopyLogButton value={embed} label="Get JS" linkId={locker.id} kind="locker_js" />
-                    <CopyLogButton value={link} label="Copy link" linkId={locker.id} kind="locker_link" />
-                  </div>
-                  <pre className="mt-2 overflow-x-auto rounded-lg bg-[#0F172A] p-2 text-[10px] leading-4 text-[#E2E8F0]"><code>{embed}</code></pre>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="p-4">
+                <div className="rounded-xl border border-dashed border-[#E2E8F0] bg-[#F8FAFC] px-4 py-8 text-center">
+                  <span className="mx-auto inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#EFF6FF] text-[#2563EB]">
+                    <ShieldCheck size={20} aria-hidden />
+                  </span>
+                  <p className="mt-3 text-[13px] font-semibold text-[#0F172A]">No lockers yet.</p>
+                  <p className="mt-1 text-[11px] text-[#64748B]">Create one with the form above. It is saved to the database and survives refresh.</p>
+                  <a href="#create" className={`${primaryClass} mt-3`}>
+                    Create a locker <ArrowRight size={14} aria-hidden />
+                  </a>
                 </div>
-              );
-            })}
-            {lockers.length === 0 ? <div className="rounded-xl border border-dashed border-[#E2E8F0] bg-[#F8FAFC] p-6 text-center text-[12px] text-[#64748B] sm:col-span-2">No lockers yet. Create one above — it will survive refresh.</div> : null}
-          </div>
+              </div>
+            )}
+          </section>
 
-          {/* Offer wall preview */}
           {offerWallLocker ? (
-            <div className={cardClass}>
-              <div className="flex items-center justify-between gap-2">
+            <section className={cardClass}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="flex items-center gap-1.5 text-[14px] font-semibold text-[#0F172A]"><DotMatrix size={14} aria-hidden /> Offer wall preview · {offerWallLocker.name}</h3>
                 <span className="text-[10px] font-semibold text-[#64748B]">{int(offerWallLocker.pointsPerDollar)} points = $1</span>
               </div>
-              <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
-                {offers.slice(0, 6).map((offer) => (
-                  <div key={offer.id} className="flex items-center justify-between gap-2 rounded-lg border border-[#E2E8F0] px-2.5 py-2">
-                    <div className="min-w-0">
-                      <p className="truncate text-[12px] font-semibold text-[#0F172A]">{offer.name}</p>
-                      <p className="text-[10px] text-[#64748B]">{offer.country} · {offer.device}</p>
+              {offers.length ? (
+                <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
+                  {offers.slice(0, 6).map((offer) => (
+                    <div key={offer.id} className="flex items-center justify-between gap-2 rounded-lg border border-[#E2E8F0] px-2.5 py-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-[12px] font-semibold text-[#0F172A]">{offer.name}</p>
+                        <p className="text-[10px] text-[#64748B]">{offer.country} · {offer.device}</p>
+                      </div>
+                      <span className="shrink-0 text-[11px] font-semibold tabular-nums text-[#166534]">
+                        +{int(Number(offer.payout) * offerWallLocker.pointsPerDollar)} pts
+                      </span>
                     </div>
-                    <span className="shrink-0 text-[11px] font-semibold tabular-nums text-[#166534]">
-                      +{int(Number(offer.payout) * offerWallLocker.pointsPerDollar)} pts
-                    </span>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="mt-2 rounded-lg border border-dashed border-[#E2E8F0] bg-[#F8FAFC] px-4 py-6 text-center">
+                  <p className="text-[12px] font-semibold text-[#0F172A]">No active offers in the database.</p>
+                  <p className="mt-0.5 text-[11px] text-[#64748B]">The wall fills as soon as offers are active.</p>
+                  <Link href="/dashboard/offers" className={`${primaryClass} mt-2.5`}>
+                    Browse offers <ArrowRight size={13} aria-hidden />
+                  </Link>
+                </div>
+              )}
               <p className="mt-2 text-[10px] text-[#94A3B8]">Offers are read live from cpa_offer. Points = payout × points-per-$1.</p>
-            </div>
+            </section>
           ) : null}
         </div>
       </div>
 
-      {/* SmartLinks */}
-      <div className="rounded-xl border border-[#E2E8F0] bg-white">
-        <div className="flex items-center gap-2 border-b border-[#E2E8F0] p-4">
+      <section id="smartlinks" className="rounded-2xl border border-[#E2E8F0] bg-white shadow-sm">
+        <div className="flex flex-wrap items-center gap-2 border-b border-[#E2E8F0] p-4">
           <Sparkles size={15} className="text-[#2563EB]" aria-hidden />
-          <h2 className="text-[15px] font-semibold text-[#0F172A]">SmartLinks</h2>
-          <span className="ml-auto text-[11px] text-[#94A3B8]">best DB offer by GEO + device</span>
+          <div>
+            <h2 className="text-[15px] font-semibold text-[#0F172A]">SmartLinks</h2>
+            <p className="text-[11px] text-[#64748B]">{int(smartLinks.length)} created · best database offer by GEO + device</p>
+          </div>
         </div>
-        <div className="divide-y divide-[#F1F5F9]">
-          {smartLinks.map((link) => {
-            const url = `${origin}/smart/${link.slug}`;
-            return (
-              <div key={link.id} className="flex flex-wrap items-center gap-2 px-4 py-3">
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-[12px] font-semibold text-[#0F172A]">{link.name}</p>
-                  <p className="break-all font-mono text-[10px] text-[#64748B]">{url}</p>
+        {smartLinks.length ? (
+          <div className="divide-y divide-[#F1F5F9]">
+            {smartLinks.map((link) => {
+              const url = `${origin}/smart/${link.slug}`;
+              return (
+                <div key={link.id} className="flex flex-wrap items-center gap-2 px-4 py-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[12px] font-semibold text-[#0F172A]">{link.name}</p>
+                    <p className="break-all font-mono text-[10px] text-[#64748B]">{url}</p>
+                  </div>
+                  <CopyLogButton value={url} label="Copy" linkId={link.id} kind="smartlink" />
+                  <a href={`${url}?geo=BD&device=Android`} target="_blank" rel="noreferrer" className="inline-flex h-7 items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-2 text-[10px] font-semibold text-[#166534] hover:bg-[#F8FAFC]"><Globe size={11} aria-hidden /> Test BD</a>
+                  <a href={`${url}?geo=US&device=Desktop`} target="_blank" rel="noreferrer" className="inline-flex h-7 items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-2 text-[10px] font-semibold text-[#2563EB] hover:bg-[#F8FAFC]"><Globe size={11} aria-hidden /> Test US</a>
                 </div>
-                <CopyLogButton value={url} label="Copy" linkId={link.id} kind="smartlink" />
-                <a href={`${url}?geo=BD&device=Android`} target="_blank" rel="noreferrer" className="inline-flex h-7 items-center gap-1 rounded-lg bg-white px-2 text-[10px] font-semibold text-[#166534] ring-1 ring-[#E2E8F0]"><Globe size={11} aria-hidden /> Test BD</a>
-                <a href={`${url}?geo=US&device=Desktop`} target="_blank" rel="noreferrer" className="inline-flex h-7 items-center gap-1 rounded-lg bg-white px-2 text-[10px] font-semibold text-[#2563EB] ring-1 ring-[#E2E8F0]"><Globe size={11} aria-hidden /> Test US</a>
-              </div>
-            );
-          })}
-          {smartLinks.length === 0 ? <div className="px-4 py-6 text-center text-[12px] text-[#64748B]">No SmartLinks yet. Use “Get SmartLink” on the left.</div> : null}
-        </div>
-      </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="p-4">
+            <div className="rounded-xl border border-dashed border-[#E2E8F0] bg-[#F8FAFC] px-4 py-8 text-center">
+              <span className="mx-auto inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#EFF6FF] text-[#2563EB]">
+                <Sparkles size={20} aria-hidden />
+              </span>
+              <p className="mt-3 text-[13px] font-semibold text-[#0F172A]">No SmartLinks yet.</p>
+              <p className="mt-1 text-[11px] text-[#64748B]">One link routes each visitor to the best database offer for their GEO and device.</p>
+              <a href="#smartlink" className={`${primaryClass} mt-3`}>
+                Create a SmartLink <ArrowRight size={14} aria-hidden />
+              </a>
+            </div>
+          </div>
+        )}
+      </section>
 
-      {/* Landing pages */}
-      <div className="rounded-xl border border-[#E2E8F0] bg-white">
-        <div className="flex items-center gap-2 border-b border-[#E2E8F0] p-4">
+      <section id="landing" className="rounded-2xl border border-[#E2E8F0] bg-white shadow-sm">
+        <div className="flex flex-wrap items-center gap-2 border-b border-[#E2E8F0] p-4">
           <Code2 size={15} className="text-[#2563EB]" aria-hidden />
-          <h2 className="text-[15px] font-semibold text-[#0F172A]">Landing pages</h2>
-          <span className="ml-auto text-[11px] text-[#94A3B8]">every copy link is trackable</span>
+          <div>
+            <h2 className="text-[15px] font-semibold text-[#0F172A]">Landing pages</h2>
+            <p className="text-[11px] text-[#64748B]">{int(landing.length)} available · every copy link is trackable</p>
+          </div>
         </div>
-        <div className="grid gap-2 p-4 sm:grid-cols-2 lg:grid-cols-3">
-          {landing.map((page) => {
-            const link = `${origin}/lp/${page.slug}?p=${session.user.id}`;
-            return (
-              <div key={page.id} className="rounded-lg border border-[#E2E8F0] p-3">
-                <p className="truncate text-[12px] font-semibold text-[#0F172A]">{page.name}</p>
-                <p className="text-[10px] text-[#64748B]">/lp/{page.slug} · {page.offerId ? "offer-backed" : "external"}</p>
-                <p className="mt-1 break-all font-mono text-[10px] text-[#64748B]">{link}</p>
-                <div className="mt-2 flex gap-1.5">
-                  <CopyLogButton value={link} label="Copy link" linkId={page.id} kind="landing_page" />
-                  <a href={link} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center gap-1 rounded-lg bg-white px-2.5 text-[11px] font-semibold text-[#2563EB] ring-1 ring-[#E2E8F0]">Open</a>
+        {landing.length ? (
+          <div className="grid gap-2 p-4 sm:grid-cols-2 lg:grid-cols-3">
+            {landing.map((page) => {
+              const link = `${origin}/lp/${page.slug}?p=${session.user.id}`;
+              return (
+                <div key={page.id} className="rounded-lg border border-[#E2E8F0] p-3">
+                  <p className="truncate text-[12px] font-semibold text-[#0F172A]">{page.name}</p>
+                  <p className="text-[10px] text-[#64748B]">/lp/{page.slug} · {page.offerId ? "offer-backed" : "external"}</p>
+                  <p className="mt-1 break-all font-mono text-[10px] text-[#64748B]">{link}</p>
+                  <div className="mt-2 flex gap-1.5">
+                    <CopyLogButton value={link} label="Copy link" linkId={page.id} kind="landing_page" />
+                    <a href={link} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-2.5 text-[11px] font-semibold text-[#2563EB] hover:bg-[#F8FAFC]">Open</a>
+                  </div>
                 </div>
-              </div>
-            );
-          })}
-          {landing.length === 0 ? <div className="text-[12px] text-[#64748B] sm:col-span-3">No landing pages in the database yet.</div> : null}
-        </div>
-      </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="p-4">
+            <div className="rounded-xl border border-dashed border-[#E2E8F0] bg-[#F8FAFC] px-4 py-8 text-center">
+              <span className="mx-auto inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#EFF6FF] text-[#2563EB]">
+                <Code2 size={20} aria-hidden />
+              </span>
+              <p className="mt-3 text-[13px] font-semibold text-[#0F172A]">No landing pages in the database yet.</p>
+              <p className="mt-1 text-[11px] text-[#64748B]">Ask the team for an offer-backed landing page and it will appear here.</p>
+              <Link href="/dashboard/support" className={`${primaryClass} mt-3`}>
+                Request a landing page <ArrowRight size={14} aria-hidden />
+              </Link>
+            </div>
+          </div>
+        )}
+      </section>
     </div>
   );
 }
