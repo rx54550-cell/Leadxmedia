@@ -1,10 +1,11 @@
 import type { Icon } from "@leadxmedia/ui/icons";
 import {
+  ArrowRight,
   BadgeCheck,
   Calendar,
   ChartColumn,
   Clock,
-  Download,
+  Coins,
   Filter,
   History,
   MousePointerClick,
@@ -13,19 +14,26 @@ import {
   TrendUp,
   Wallet,
 } from "@leadxmedia/ui/icons";
+import { and, eq, inArray, sql } from "drizzle-orm";
+import { cpaClick, cpaConversion } from "@leadxmedia/db";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { CopyLogButton } from "@/components/dashboard/copy-log-button";
+import { appUrl } from "@/lib/app-url";
 import { int, usd } from "@/lib/network-format";
 import { getSession } from "@/server/auth";
+import { db } from "@/server/db";
 import {
   GROUPS,
   TIMEZONES,
+  browseOffers,
   getDashboardData,
   getPublisherSettings,
   reportGroup,
   reportPeriod,
   reportTimezone,
+  type BrowserOffer,
   type DashboardData,
   type ReportGroup,
   type ReportPeriod,
@@ -69,44 +77,36 @@ const AUDIT_LABEL: Record<string, string> = {
   unlock: "Locker unlocked",
 };
 
-function Stat({
-  label,
-  value,
-  hint,
-  icon: Icon,
-  tone = "blue",
-}: {
-  label: string;
-  value: string;
-  hint: string;
-  icon: Icon;
-  tone?: "blue" | "green" | "amber" | "red" | "slate";
-}) {
-  const toneClass = {
-    blue: "bg-[#EFF6FF] text-[#2563EB]",
-    green: "bg-[#DCFCE7] text-[#166534]",
-    amber: "bg-[#FEF3C7] text-[#92400E]",
-    red: "bg-[#FEE2E2] text-[#991B1B]",
-    slate: "bg-[#F1F5F9] text-[#475569]",
-  }[tone];
-  return (
-    <div className="rounded-xl border border-[#E2E8F0] bg-white p-4">
-      <div className="flex items-center gap-2 text-[12px] font-medium text-[#64748B]">
-        <span className={`inline-flex h-7 w-7 items-center justify-center rounded-lg ${toneClass}`}>
-          <Icon size={15} aria-hidden />
-        </span>
-        {label}
-      </div>
-      <p className="mt-3 text-[24px] leading-7 font-semibold tabular-nums tracking-[-0.02em] text-[#0F172A]">{value}</p>
-      <p className="mt-1 text-[11px] leading-4 text-[#94A3B8]">{hint}</p>
-    </div>
-  );
-}
+type SortKey = "clicks" | "leads" | "cr" | "epc" | "revenue";
+const SORTS: SortKey[] = ["clicks", "leads", "cr", "epc", "revenue"];
+
+type TopOffer = BrowserOffer & { epc: number; clicks: number };
 
 const chip = (active: boolean) =>
   `inline-flex h-8 items-center rounded-lg px-2.5 text-[12px] font-semibold transition-colors ${
     active ? "bg-[#2563EB] text-white" : "bg-white text-[#475569] ring-1 ring-[#E2E8F0] hover:bg-[#F8FAFC]"
   }`;
+
+function Snapshot({ label, value, icon: Icon, tone = "slate" }: { label: string; value: string; icon: Icon; tone?: "blue" | "green" | "amber" | "red" | "slate" }) {
+  const toneClass =
+    tone === "blue"
+      ? "text-[#2563EB]"
+      : tone === "green"
+        ? "text-[#166534]"
+        : tone === "amber"
+          ? "text-[#92400E]"
+          : tone === "red"
+            ? "text-[#991B1B]"
+            : "text-[#475569]";
+  return (
+    <div className="bg-white px-3 py-2.5">
+      <p className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.05em] text-[#64748B]">
+        <Icon size={12} className={toneClass} aria-hidden /> {label}
+      </p>
+      <p className={`mt-1 text-[15px] font-semibold tabular-nums ${toneClass}`}>{value}</p>
+    </div>
+  );
+}
 
 export default async function DashboardPage({
   searchParams,
@@ -124,218 +124,389 @@ export default async function DashboardPage({
   const group = reportGroup(one(sp.group));
   const from = one(sp.from);
   const to = one(sp.to);
-  const geo = one(sp.geo).toUpperCase();
-  const device = one(sp.device);
+  const sort = (SORTS as string[]).includes(one(sp.sort)) ? (one(sp.sort) as SortKey) : "revenue";
+  const auditAll = one(sp.audit) === "all";
 
   let data: DashboardData | null = null;
-  let loadError = "";
+  let topOffers: TopOffer[] = [];
+  let loadError = false;
+
   try {
-    data = await getDashboardData(session.user.id, { period, timezone, from, to, group, geo, device });
+    data = await getDashboardData(session.user.id, { period, timezone, from, to, group });
+
+    // Top three DB offers, with EPC from this publisher's own clicks/conversions.
+    const offers = await browseOffers(session.user.id, { tab: "top" });
+    const top = offers.slice(0, 3);
+    const stats = top.length
+      ? await db()
+          .select({
+            offerId: cpaClick.offerId,
+            clicks: sql<number>`count(*)::int`,
+            revenue: sql<number>`coalesce(sum(${cpaConversion.payout}) filter (where ${cpaConversion.status} = 'APPROVED'), 0)::float8`,
+          })
+          .from(cpaClick)
+          .leftJoin(cpaConversion, eq(cpaConversion.clickId, cpaClick.id))
+          .where(and(eq(cpaClick.userId, session.user.id), inArray(cpaClick.offerId, top.map((offer) => offer.id))))
+          .groupBy(cpaClick.offerId)
+      : [];
+    const byOffer = new Map(stats.map((row) => [row.offerId, row]));
+    topOffers = top.map((offer) => {
+      const row = byOffer.get(offer.id);
+      const clicks = Number(row?.clicks ?? 0);
+      return { ...offer, clicks, epc: clicks ? Number(row?.revenue ?? 0) / clicks : 0 };
+    });
   } catch (error) {
     console.error("[dashboard] load failed", error);
-    loadError = "Could not load your dashboard from the database. Please retry.";
+    loadError = true;
+  }
+
+  // Error state: one message, one Retry button. No cards, no dashes.
+  if (loadError || !data) {
+    return (
+      <div className="flex min-h-[55vh] items-center justify-center">
+        <div className="w-full max-w-sm rounded-2xl border border-[#FCA5A5] bg-white p-6 text-center shadow-sm">
+          <span className="mx-auto inline-flex h-11 w-11 items-center justify-center rounded-full bg-[#FEE2E2] text-[#991B1B]">
+            <ShieldAlert size={20} aria-hidden />
+          </span>
+          <h1 className="mt-3 text-[17px] font-semibold text-[#0F172A]">Could not load dashboard</h1>
+          <p className="mt-1 text-[12px] text-[#64748B]">The database request failed. Your data is unchanged.</p>
+          <Link
+            href="/dashboard"
+            className="mt-4 inline-flex h-9 items-center justify-center rounded-lg bg-[#0F172A] px-4 text-[12px] font-semibold text-white hover:bg-[#1E293B]"
+          >
+            Retry
+          </Link>
+        </div>
+      </div>
+    );
   }
 
   const params = (patch: Record<string, string>) => {
     const next = new URLSearchParams();
-    for (const [key, value] of Object.entries({ period, timezone, group, from, to, geo, device, ...patch })) {
+    for (const [key, value] of Object.entries({
+      period,
+      timezone,
+      group,
+      from,
+      to,
+      sort,
+      audit: auditAll ? "all" : "",
+      ...patch,
+    })) {
       if (value) next.set(key, value);
     }
     return `/dashboard?${next.toString()}`;
   };
-  const exportHref = `/api/reports/export?${new URLSearchParams({
-    period,
-    timezone,
-    group,
-    ...(from ? { from } : {}),
-    ...(to ? { to } : {}),
-    ...(geo ? { geo } : {}),
-    ...(device ? { device } : {}),
-  }).toString()}`;
+
+  const rows = [...data.groups].sort((a, b) => Number(b[sort]) - Number(a[sort]));
+  const canWithdraw = data.wallet.available >= 10;
+  const referralLink = `${appUrl()}/?ref=${session.user.id}`;
+  const avgPerDay = data.pacer.daysPassed ? data.pacer.revenue / data.pacer.daysPassed : 0;
+  const auditRows = auditAll ? data.audit : data.audit.slice(0, 5);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-[#0F172A]">Publisher dashboard</h1>
-          <p className="text-[12px] text-[#64748B]">
-            Every figure below is a SQL sum/series from your database · {data?.range.label ?? `${from || "—"} → ${to || "—"}`}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Link href={exportHref} prefetch={false} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0F172A] px-3 text-[12px] font-semibold text-white hover:bg-[#1E293B]">
-            <Download size={14} aria-hidden /> Export CSV
-          </Link>
-        </div>
-      </div>
+    <div className="space-y-5">
+      {/* Hero: cash position + month pacer, one row on desktop. */}
+      <div className="grid gap-4 lg:grid-cols-5">
+        <section className="relative overflow-hidden rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm lg:col-span-3">
+          <Link href="/dashboard/payouts" className="absolute inset-0 z-0" aria-label="Open payouts" />
+          <div className="pointer-events-none relative z-10">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#64748B]">Available</p>
+            <p className="mt-1 text-[32px] font-semibold leading-9 tabular-nums tracking-[-0.03em] text-[#0F172A]">
+              {usd(data.wallet.available)}
+            </p>
+            <p className="mt-1 text-[12px] text-[#64748B]">Withdrawable balance · tap the card to open payouts</p>
 
-      {loadError ? (
-        <div className="rounded-xl border border-[#FCA5A5] bg-[#FEF2F2] p-4 text-[13px] text-[#991B1B]">{loadError}</div>
-      ) : null}
-
-      {/* Period + timezone controls */}
-      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-2">
-        <div className="flex items-center gap-1">
-          {(["today", "7d", "30d"] as ReportPeriod[]).map((value) => (
-            <Link key={value} href={params({ period: value })} className={chip(period === value)}>
-              {PERIOD_LABEL[value]}
-            </Link>
-          ))}
-          <Link href={params({ period: "custom" })} className={chip(period === "custom")}>
-            Custom
-          </Link>
-        </div>
-        <form method="get" action="/dashboard" className="flex flex-wrap items-center gap-1.5">
-          <input type="hidden" name="period" value="custom" />
-          <input type="hidden" name="group" value={group} />
-          <input type="date" name="from" defaultValue={from} required className="h-8 rounded-lg border border-[#E2E8F0] bg-white px-2 text-[12px] text-[#0F172A]" />
-          <input type="date" name="to" defaultValue={to} required className="h-8 rounded-lg border border-[#E2E8F0] bg-white px-2 text-[12px] text-[#0F172A]" />
-          <button type="submit" className="inline-flex h-8 items-center rounded-lg bg-[#2563EB] px-2.5 text-[12px] font-semibold text-white">
-            Apply
-          </button>
-        </form>
-        <form action={saveTimezoneAction} className="ml-auto flex items-center gap-1.5">
-          <input type="hidden" name="period" value={period} />
-          <label htmlFor="timezone" className="text-[11px] font-semibold text-[#64748B]">Timezone</label>
-          <select id="timezone" name="timezone" defaultValue={timezone} className="h-8 rounded-lg border border-[#E2E8F0] bg-white px-2 text-[12px] text-[#0F172A]">
-            {TIMEZONES.map((zone) => (
-              <option key={zone} value={zone}>
-                {zone === "Asia/Dhaka" ? "GMT+6 · Asia/Dhaka" : zone}
-              </option>
-            ))}
-          </select>
-          <button type="submit" className="inline-flex h-8 items-center rounded-lg bg-white px-2.5 text-[12px] font-semibold text-[#2563EB] ring-1 ring-[#E2E8F0]">
-            Save
-          </button>
-        </form>
-      </div>
-
-      {/* Wallet — five DB balances */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <Stat label="Available" value={data ? usd(data.wallet.available) : "—"} hint="Withdrawable balance" icon={Wallet} tone="green" />
-        <Stat label="Pending" value={data ? usd(data.wallet.pending) : "—"} hint="Payout requests in review" icon={Clock} tone="amber" />
-        <Stat label="Hold" value={data ? usd(data.wallet.hold) : "—"} hint="Leads awaiting approval" icon={TrendUp} tone="slate" />
-        <Stat label="Fraud Blocked" value={data ? int(data.fraudBlocked) : "—"} hint="Clicks rejected in period" icon={ShieldAlert} tone="red" />
-        <Stat label="Lifetime Approved" value={data ? usd(data.wallet.lifetimeEarned) : "—"} hint="Never reduced by payouts" icon={BadgeCheck} tone="blue" />
-      </div>
-
-      {/* Stats — period scoped */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
-        <Stat label="Valid Clicks" value={data ? int(data.validClicks) : "—"} hint="Fraud excluded" icon={MousePointerClick} />
-        <Stat label="Leads Approved" value={data ? int(data.conversions.approved) : "—"} hint="APPROVED conversions" icon={BadgeCheck} tone="green" />
-        <Stat label="Leads Pending" value={data ? int(data.conversions.pending) : "—"} hint="PENDING conversions" icon={Clock} tone="amber" />
-        <Stat label="Leads Rejected" value={data ? int(data.conversions.rejected) : "—"} hint="REJECTED conversions" icon={ShieldAlert} tone="red" />
-        <Stat label="CR" value={data ? `${data.cr.toFixed(2)}%` : "—"} hint="Leads / valid clicks" icon={ChartColumn} />
-        <Stat label="EPC" value={data ? usd(data.epc) : "—"} hint="Approved revenue / click" icon={TrendUp} tone="green" />
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-3">
-        <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 lg:col-span-1">
-          <div className="flex items-center gap-2 text-[12px] font-semibold text-[#64748B]">
-            <ShieldCheck size={14} aria-hidden /> QUALITY SCORE
-          </div>
-          <p className="mt-2 text-[32px] font-semibold tabular-nums tracking-[-0.03em] text-[#0F172A]">{data ? `${data.qualityScore.toFixed(1)}%` : "—"}</p>
-          <div className="mt-2 h-2 overflow-hidden rounded-full bg-[#F1F5F9]">
-            <div className="h-full rounded-full bg-[#16A34A]" style={{ width: `${Math.min(100, data?.qualityScore ?? 0)}%` }} />
-          </div>
-          <p className="mt-2 text-[11px] text-[#94A3B8]">Approved leads ÷ total leads in the selected period. From conversions.</p>
-        </div>
-
-        <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 lg:col-span-2">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-[12px] font-semibold text-[#64748B]">
-              <Calendar size={14} aria-hidden /> END-OF-MONTH PACER
+            <div className="mt-4 flex flex-wrap gap-2">
+              {canWithdraw ? (
+                <Link
+                  href="/dashboard/payouts"
+                  className="pointer-events-auto inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#2563EB] px-3.5 text-[12px] font-semibold text-white hover:bg-[#1D4ED8]"
+                >
+                  Request Payout
+                </Link>
+              ) : (
+                <span
+                  title="Need $10"
+                  aria-disabled="true"
+                  className="inline-flex h-9 cursor-not-allowed items-center gap-1.5 rounded-lg bg-[#E2E8F0] px-3.5 text-[12px] font-semibold text-[#64748B]"
+                >
+                  Request Payout
+                </span>
+              )}
+              <CopyLogButton
+                value={referralLink}
+                label="Copy Referral Link"
+                className="pointer-events-auto inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3.5 text-[12px] font-semibold text-[#475569] hover:bg-[#F8FAFC]"
+              />
             </div>
-            <span className="text-[11px] text-[#94A3B8]">{data?.pacer.monthLabel ?? "—"}</span>
-          </div>
-          <div className="mt-2 flex flex-wrap items-end gap-x-6 gap-y-2">
-            <div>
-              <p className="text-[11px] text-[#94A3B8]">Revenue so far</p>
-              <p className="text-[20px] font-semibold tabular-nums text-[#0F172A]">{data ? usd(data.pacer.revenue) : "—"}</p>
-            </div>
-            <div>
-              <p className="text-[11px] text-[#94A3B8]">Projected</p>
-              <p className="text-[20px] font-semibold tabular-nums text-[#166534]">{data ? usd(data.pacer.projected) : "—"}</p>
-            </div>
-            <div>
-              <p className="text-[11px] text-[#94A3B8]">Days</p>
-              <p className="text-[13px] font-semibold tabular-nums text-[#475569]">{data ? `${data.pacer.daysPassed} / ${data.pacer.daysInMonth}` : "—"}</p>
-            </div>
-            <div>
-              <p className="text-[11px] text-[#94A3B8]">Goal</p>
-              <p className="text-[13px] font-semibold tabular-nums text-[#475569]">{data ? `${data.pacer.percentOfGoal.toFixed(0)}% of ${usd(data.pacer.goal)}` : "—"}</p>
-            </div>
-          </div>
-          <p className="mt-2 text-[11px] text-[#94A3B8]">(Approved revenue ÷ days passed) × days in month. SQL sum from conversions.</p>
-        </div>
-      </div>
 
-      {/* Group by */}
-      <div className="rounded-xl border border-[#E2E8F0] bg-white">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] p-4">
-          <div>
-            <h2 className="text-[15px] font-semibold text-[#0F172A]">Performance breakdown</h2>
-            <p className="text-[11px] text-[#64748B]">The GROUP BY changes in SQL — not a browser filter.</p>
-          </div>
-          <div className="flex items-center gap-1 rounded-lg bg-[#F8FAFC] p-1 ring-1 ring-[#E2E8F0]">
-            <Filter size={13} className="ml-1 text-[#64748B]" aria-hidden />
-            {GROUPS.map((value) => (
-              <Link key={value} href={params({ group: value })} className={chip(group === value)}>
-                {GROUP_LABEL[value]}
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <Link
+                href="/dashboard/payouts"
+                className="pointer-events-auto rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2.5 hover:border-[#CBD5E1]"
+              >
+                <span className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.05em] text-[#64748B]">
+                  <Clock size={12} aria-hidden /> Pending
+                </span>
+                <span className="mt-0.5 block text-[17px] font-semibold tabular-nums text-[#92400E]">{usd(data.wallet.pending)}</span>
               </Link>
-            ))}
+              <Link
+                href="/dashboard/payouts"
+                className="pointer-events-auto rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2.5 hover:border-[#CBD5E1]"
+              >
+                <span className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.05em] text-[#64748B]">
+                  <TrendUp size={12} aria-hidden /> Hold
+                </span>
+                <span className="mt-0.5 block text-[17px] font-semibold tabular-nums text-[#475569]">{usd(data.wallet.hold)}</span>
+              </Link>
+            </div>
+
+            <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[#64748B]">
+              <span className="inline-flex items-center gap-1">
+                <ShieldAlert size={12} className="text-[#991B1B]" aria-hidden /> Fraud blocked{" "}
+                <strong className="font-semibold text-[#991B1B]">{int(data.fraudBlocked)}</strong>
+              </span>
+              <span className="inline-flex items-center gap-1">
+                <BadgeCheck size={12} className="text-[#166534]" aria-hidden /> Lifetime approved{" "}
+                <strong className="font-semibold text-[#166534]">{usd(data.wallet.lifetimeEarned)}</strong>
+              </span>
+            </p>
           </div>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px] text-left text-[12px]">
-            <thead className="bg-[#F8FAFC] text-[10px] font-semibold tracking-[0.06em] text-[#64748B] uppercase">
-              <tr>
-                <th className="px-4 py-2.5">{GROUP_LABEL[group]}</th>
-                <th className="px-4 py-2.5 text-right">Clicks</th>
-                <th className="px-4 py-2.5 text-right">Leads</th>
-                <th className="px-4 py-2.5 text-right">Approved</th>
-                <th className="px-4 py-2.5 text-right">Pending</th>
-                <th className="px-4 py-2.5 text-right">Rejected</th>
-                <th className="px-4 py-2.5 text-right">Revenue</th>
-                <th className="px-4 py-2.5 text-right">CR</th>
-                <th className="px-4 py-2.5 text-right">EPC</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#F1F5F9]">
-              {(data?.groups ?? []).map((row) => (
-                <tr key={row.label} className="hover:bg-[#F8FAFC]">
-                  <td className="px-4 py-2.5 font-medium text-[#0F172A]">{row.label}</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums text-[#475569]">{int(row.clicks)}</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums text-[#475569]">{int(row.leads)}</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums text-[#166534]">{int(row.approved)}</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums text-[#92400E]">{int(row.pending)}</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums text-[#991B1B]">{int(row.rejected)}</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums font-semibold text-[#0F172A]">{usd(row.revenue)}</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums text-[#475569]">{row.cr.toFixed(2)}%</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums text-[#475569]">{usd(row.epc)}</td>
-                </tr>
-              ))}
-              {!data?.groups.length ? (
-                <tr>
-                  <td colSpan={9} className="px-4 py-8 text-center text-[12px] text-[#64748B]">
-                    No tracked traffic in this period yet. Clicks and conversions will appear here from SQL.
-                  </td>
-                </tr>
-              ) : null}
-            </tbody>
-          </table>
-        </div>
+        </section>
+
+        <section className="rounded-2xl border border-[#E2E8F0] bg-white p-5 shadow-sm lg:col-span-2">
+          <div className="flex items-center justify-between gap-2">
+            <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#64748B]">
+              <Calendar size={13} aria-hidden /> EOM Pacer
+            </p>
+            <span className="text-[11px] text-[#94A3B8]">{data.pacer.monthLabel}</span>
+          </div>
+          <p className="mt-2 text-[32px] font-semibold leading-9 tabular-nums tracking-[-0.03em] text-[#166534]">
+            {usd(data.pacer.projected)}
+          </p>
+          <p className="mt-1 text-[12px] text-[#64748B]">Projected · based on avg {usd(avgPerDay)}/day</p>
+          <div className="mt-3 grid grid-cols-2 gap-2 text-[11px]">
+            <div className="rounded-lg bg-[#F8FAFC] px-2.5 py-2">
+              <p className="text-[#94A3B8]">Revenue so far</p>
+              <p className="font-semibold tabular-nums text-[#0F172A]">{usd(data.pacer.revenue)}</p>
+            </div>
+            <div className="rounded-lg bg-[#F8FAFC] px-2.5 py-2">
+              <p className="text-[#94A3B8]">Month goal</p>
+              <p className="font-semibold tabular-nums text-[#0F172A]">{data.pacer.percentOfGoal.toFixed(0)}% of {usd(data.pacer.goal)}</p>
+            </div>
+          </div>
+          <Link
+            href="#performance"
+            className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3.5 text-[12px] font-semibold text-[#475569] hover:bg-[#F8FAFC]"
+          >
+            View Report <ArrowRight size={14} aria-hidden />
+          </Link>
+        </section>
       </div>
 
-      {/* Audit */}
-      <div className="rounded-xl border border-[#E2E8F0] bg-white">
+      {/* One compact DB snapshot strip — not ten cards. */}
+      <div className="grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#E2E8F0] sm:grid-cols-7">
+        <Snapshot label="Valid clicks" value={int(data.validClicks)} icon={MousePointerClick} tone="blue" />
+        <Snapshot label="Leads" value={int(data.conversions.approved)} icon={BadgeCheck} tone="green" />
+        <Snapshot label="Pending" value={int(data.conversions.pending)} icon={Clock} tone="amber" />
+        <Snapshot label="Rejected" value={int(data.conversions.rejected)} icon={ShieldAlert} tone="red" />
+        <Snapshot label="CR" value={`${data.cr.toFixed(2)}%`} icon={ChartColumn} />
+        <Snapshot label="EPC" value={usd(data.epc)} icon={TrendUp} tone="green" />
+        <Snapshot label="Quality" value={`${data.qualityScore.toFixed(1)}%`} icon={ShieldCheck} tone="green" />
+      </div>
+
+      {/* Performance table (60%) + top offers (40%). */}
+      <div className="grid gap-4 lg:grid-cols-5">
+        <section id="performance" className="rounded-2xl border border-[#E2E8F0] bg-white shadow-sm lg:col-span-3">
+          <div className="border-b border-[#E2E8F0] p-4">
+            <div>
+              <h2 className="text-[15px] font-semibold text-[#0F172A]">Performance breakdown</h2>
+              <p className="text-[11px] text-[#64748B]">SQL GROUP BY · {data.range.label}</p>
+            </div>
+
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1">
+                {(["today", "7d", "30d"] as ReportPeriod[]).map((value) => (
+                  <Link key={value} href={params({ period: value, from: "", to: "" })} className={chip(period === value)}>
+                    {PERIOD_LABEL[value]}
+                  </Link>
+                ))}
+                <Link href={params({ period: "custom" })} className={chip(period === "custom")}>
+                  Custom
+                </Link>
+              </div>
+
+              <form method="get" action="/dashboard" className="flex flex-wrap items-center gap-1.5">
+                <input type="hidden" name="period" value={period} />
+                <input type="hidden" name="timezone" value={timezone} />
+                {period === "custom" ? (
+                  <>
+                    <input type="date" name="from" defaultValue={from} required className="h-8 rounded-lg border border-[#E2E8F0] bg-white px-2 text-[11px] text-[#0F172A]" aria-label="From date" />
+                    <input type="date" name="to" defaultValue={to} required className="h-8 rounded-lg border border-[#E2E8F0] bg-white px-2 text-[11px] text-[#0F172A]" aria-label="To date" />
+                  </>
+                ) : null}
+                <label htmlFor="group" className="sr-only">
+                  Group by
+                </label>
+                <select id="group" name="group" defaultValue={group} className="h-8 rounded-lg border border-[#E2E8F0] bg-white px-2 text-[12px] font-semibold text-[#475569]">
+                  {GROUPS.map((value) => (
+                    <option key={value} value={value}>
+                      {GROUP_LABEL[value]}
+                    </option>
+                  ))}
+                </select>
+                <button type="submit" className="inline-flex h-8 items-center rounded-lg bg-[#0F172A] px-3 text-[12px] font-semibold text-white hover:bg-[#1E293B]">
+                  Apply
+                </button>
+              </form>
+
+              <form action={saveTimezoneAction} className="ml-auto flex items-center gap-1.5">
+                <input type="hidden" name="period" value={period} />
+                <input type="hidden" name="group" value={group} />
+                {from ? <input type="hidden" name="from" value={from} /> : null}
+                {to ? <input type="hidden" name="to" value={to} /> : null}
+                <select name="timezone" defaultValue={timezone} aria-label="Report timezone" className="h-8 rounded-lg border border-[#E2E8F0] bg-white px-2 text-[11px] text-[#475569]">
+                  {TIMEZONES.map((zone) => (
+                    <option key={zone} value={zone}>
+                      {zone === "Asia/Dhaka" ? "GMT+6 · Asia/Dhaka" : zone}
+                    </option>
+                  ))}
+                </select>
+                <button type="submit" className="inline-flex h-8 items-center rounded-lg border border-[#E2E8F0] bg-white px-2.5 text-[11px] font-semibold text-[#475569] hover:bg-[#F8FAFC]">
+                  Save
+                </button>
+              </form>
+            </div>
+            <p className="mt-2 flex items-center gap-1 text-[10px] text-[#94A3B8]">
+              <Filter size={11} aria-hidden /> Click a column header to sort the same SQL rows.
+            </p>
+          </div>
+
+          {rows.length === 0 ? (
+            <div className="px-4 py-10 text-center">
+              <p className="text-[13px] font-semibold text-[#0F172A]">No tracked traffic yet.</p>
+              <p className="mt-1 text-[11px] text-[#64748B]">Create a link and send your first click — rows will appear here from the database.</p>
+              <Link
+                href="/dashboard/offers#builder"
+                className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#2563EB] px-3.5 text-[12px] font-semibold text-white hover:bg-[#1D4ED8]"
+              >
+                Get Link <ArrowRight size={14} aria-hidden />
+              </Link>
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[640px] text-left text-[12px]">
+                <thead className="bg-[#F8FAFC] text-[10px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">
+                  <tr>
+                    <th className="px-4 py-2.5">{GROUP_LABEL[group]}</th>
+                    {(
+                      [
+                        ["clicks", "Clicks", "right"],
+                        ["leads", "Leads", "right"],
+                        ["cr", "CR", "right"],
+                        ["epc", "EPC", "right"],
+                        ["revenue", "Revenue", "right"],
+                      ] as [SortKey, string, string][]
+                    ).map(([key, label, align]) => (
+                      <th key={key} className={`px-4 py-2.5 ${align === "right" ? "text-right" : ""}`}>
+                        <Link
+                          href={params({ sort: key })}
+                          className={`inline-flex items-center gap-1 hover:text-[#2563EB] ${sort === key ? "text-[#2563EB]" : ""}`}
+                        >
+                          {label}
+                          {sort === key ? <span aria-hidden>↓</span> : null}
+                        </Link>
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#F1F5F9]">
+                  {rows.map((row) => (
+                    <tr key={row.label} className="hover:bg-[#F8FAFC]">
+                      <td className="px-4 py-2.5 font-medium text-[#0F172A]">{row.label}</td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-[#475569]">{int(row.clicks)}</td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-[#475569]">{int(row.leads)}</td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-[#475569]">{row.cr.toFixed(2)}%</td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-[#475569]">{usd(row.epc)}</td>
+                      <td className="px-4 py-2.5 text-right font-semibold tabular-nums text-[#0F172A]">{usd(row.revenue)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        <section className="rounded-2xl border border-[#E2E8F0] bg-white p-4 shadow-sm lg:col-span-2">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="flex items-center gap-1.5 text-[15px] font-semibold text-[#0F172A]">
+              <Coins size={15} className="text-[#2563EB]" aria-hidden /> Top Offers
+            </h2>
+            <Link href="/dashboard/offers" className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#2563EB] hover:underline">
+              View all offers <ArrowRight size={12} aria-hidden />
+            </Link>
+          </div>
+
+          <div className="mt-3 space-y-2.5">
+            {topOffers.length ? (
+              topOffers.map((offer) => (
+                <div key={offer.id} className="rounded-xl border border-[#E2E8F0] p-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-[13px] font-semibold text-[#0F172A]">{offer.name}</p>
+                      <p className="mt-0.5 text-[10px] text-[#64748B]">
+                        GEO {offer.country} · {offer.device} · {offer.category}
+                      </p>
+                    </div>
+                    <div className="shrink-0 text-right">
+                      <p className="text-[15px] font-semibold tabular-nums text-[#166534]">{usd(offer.payout)}</p>
+                      <p className="text-[9px] uppercase tracking-[0.05em] text-[#94A3B8]">Payout</p>
+                    </div>
+                  </div>
+                  <div className="mt-1.5 flex items-center justify-between text-[10px] text-[#64748B]">
+                    <span className="tabular-nums">EPC {usd(offer.epc)}</span>
+                    <span>{int(offer.clicks)} clicks</span>
+                  </div>
+                  <div className="mt-2.5 flex gap-2">
+                    <Link
+                      href={`/dashboard/offers?offer=${encodeURIComponent(offer.id)}#builder`}
+                      className="inline-flex h-8 flex-1 items-center justify-center gap-1 rounded-lg bg-[#2563EB] text-[11px] font-semibold text-white hover:bg-[#1D4ED8]"
+                    >
+                      Get Link
+                    </Link>
+                    <CopyLogButton
+                      value={`${appUrl()}/r/${session.user.id}?offer=${encodeURIComponent(offer.id)}`}
+                      label="Copy"
+                      className="inline-flex h-8 flex-1 items-center justify-center gap-1 rounded-lg border border-[#E2E8F0] bg-white text-[11px] font-semibold text-[#475569] hover:bg-[#F8FAFC]"
+                    />
+                  </div>
+                </div>
+              ))
+            ) : (
+              <p className="rounded-xl border border-dashed border-[#E2E8F0] px-3 py-6 text-center text-[11px] text-[#64748B]">
+                No live offers in the database yet.
+              </p>
+            )}
+          </div>
+        </section>
+      </div>
+
+      {/* Audit log: five rows, one tertiary View All. */}
+      <section className="rounded-2xl border border-[#E2E8F0] bg-white shadow-sm">
         <div className="flex items-center gap-2 border-b border-[#E2E8F0] p-4">
           <History size={15} className="text-[#64748B]" aria-hidden />
           <h2 className="text-[15px] font-semibold text-[#0F172A]">Audit log</h2>
-          <span className="ml-auto text-[11px] text-[#94A3B8]">Last 20 actions · audit_logs</span>
+          <span className="text-[11px] text-[#94A3B8]">{auditAll ? "last 20" : "last 5"}</span>
+          <Link
+            href={params({ audit: auditAll ? "" : "all" })}
+            className="ml-auto inline-flex h-8 items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 text-[11px] font-semibold text-[#475569] hover:bg-[#F8FAFC]"
+          >
+            {auditAll ? "Show less" : "View All"} <ArrowRight size={12} aria-hidden />
+          </Link>
         </div>
         <ul className="divide-y divide-[#F1F5F9]">
-          {(data?.audit ?? []).map((entry) => (
+          {auditRows.map((entry) => (
             <li key={entry.id} className="flex items-center gap-3 px-4 py-2.5 text-[12px]">
               <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#F1F5F9] text-[10px] font-bold text-[#475569]">
                 {AUDIT_LABEL[entry.action]?.slice(0, 1) ?? "•"}
@@ -346,9 +517,9 @@ export default async function DashboardPage({
               </span>
             </li>
           ))}
-          {!data?.audit.length ? <li className="px-4 py-6 text-center text-[12px] text-[#64748B]">No actions yet.</li> : null}
+          {auditRows.length === 0 ? <li className="px-4 py-6 text-center text-[12px] text-[#64748B]">No actions yet.</li> : null}
         </ul>
-      </div>
+      </section>
     </div>
   );
 }

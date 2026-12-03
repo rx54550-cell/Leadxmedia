@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { BottomNav, TopNav } from "@/components/dashboard/dashboard-nav";
+import { Download, Link2 } from "@leadxmedia/ui/icons";
+import { BottomNav, OfferSearch, SideNav } from "@/components/dashboard/dashboard-nav";
 import { NotificationBell } from "@/components/dashboard/notification-bell";
 import { DashboardSignOut } from "@/components/dashboard/sign-out";
 import { getSession } from "@/server/auth";
@@ -42,9 +43,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
   }
 
   return (
-    <div className="min-h-dvh bg-white text-[#0F172A]">
+    <div className="min-h-dvh bg-[#F8FAFC] text-[#0F172A]">
       <header className="sticky top-0 z-30 border-b border-[#E2E8F0] bg-white">
-        <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-3 px-4 sm:px-6">
+        <div className="mx-auto flex h-14 w-full max-w-[1600px] items-center gap-3 px-3 sm:px-4 md:h-16 md:px-6">
           <Link href="/dashboard" className="flex shrink-0 items-center gap-2" aria-label="LeadXMedia dashboard">
             <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[#2563EB] text-[11px] font-bold tracking-[-0.06em] text-white">
               LX
@@ -54,11 +55,25 @@ export default async function DashboardLayout({ children }: { children: React.Re
             </span>
           </Link>
 
-          <div className="ml-3 min-w-0 flex-1">
-            <TopNav role={role} />
+          <div className="hidden min-w-0 flex-1 justify-center px-4 md:flex">
+            <OfferSearch />
           </div>
 
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
+            <Link
+              href="/dashboard/offers#builder"
+              className="hidden h-9 items-center gap-1.5 rounded-lg bg-[#2563EB] px-3.5 text-[12px] font-semibold text-white hover:bg-[#1D4ED8] md:inline-flex"
+            >
+              <Link2 size={15} aria-hidden /> Get Link
+            </Link>
+            <Link
+              href="/api/reports/export"
+              prefetch={false}
+              className="hidden h-9 items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3 text-[12px] font-semibold text-[#475569] hover:bg-[#F8FAFC] md:inline-flex"
+            >
+              <Download size={14} aria-hidden /> Export CSV
+            </Link>
+
             {isPublisher ? (
               <NotificationBell
                 items={notifications.map((item) => ({
@@ -71,24 +86,32 @@ export default async function DashboardLayout({ children }: { children: React.Re
                 unread={unread}
               />
             ) : null}
-            <div className="hidden text-right sm:block">
+
+            <div className="hidden text-right lg:block">
               <p className="max-w-[160px] truncate text-[12px] font-semibold text-[#0F172A]">{firstName}</p>
               <p className="text-[10px] font-semibold tracking-[0.08em] text-[#64748B] uppercase">
                 {role === "ADVERTISER" ? "Advertiser" : role === "ADMIN" ? "Admin" : "Publisher"}
               </p>
             </div>
             <span
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#EFF6FF] text-[11px] font-bold text-[#2563EB]"
-              aria-hidden
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#EFF6FF] text-[11px] font-bold text-[#2563EB] ring-1 ring-[#DBEAFE]"
+              aria-label={firstName}
+              title={firstName}
             >
               {initials || "LX"}
             </span>
-            <DashboardSignOut />
+            <div className="hidden md:block">
+              <DashboardSignOut />
+            </div>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-7xl px-4 py-6 pb-24 sm:px-6 md:pb-10 lg:py-8">{children}</main>
+      <SideNav role={role} />
+
+      <div className="md:pl-56">
+        <main className="mx-auto w-full max-w-7xl px-3 py-5 pb-28 sm:px-4 md:px-6 md:pb-10 lg:py-7">{children}</main>
+      </div>
 
       <BottomNav role={role} />
     </div>
