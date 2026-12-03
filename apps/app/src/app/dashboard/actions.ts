@@ -2,9 +2,6 @@
 
 import {
   cpaOffer,
-  cpaPayoutRequest,
-  user,
-  type CpaPayoutMethod,
 } from "@leadxmedia/db";
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
@@ -12,8 +9,9 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createId } from "@/lib/id";
 import { usd } from "@/lib/network-format";
-import { feeFor, payoutMethod, roundMoney, validateAccount } from "@/lib/payout-methods";
+import { payoutMethod, roundMoney, validateAccount } from "@/lib/payout-methods";
 import { getSession } from "@/server/auth";
+import { CoreError, MIN_PAYOUT, requestPayout, simulateConversion } from "@/server/cpa-core";
 import { db } from "@/server/db";
 import { CATEGORY_TO_TYPE, OFFER_CATEGORIES } from "./offer-constants";
 
@@ -168,47 +166,57 @@ export async function requestPayoutAction(
 
   const amount = roundMoney(Number(formData.get("amount")));
   if (!Number.isFinite(amount) || amount <= 0) return { error: "Enter an amount greater than $0.00." };
+  if (amount < MIN_PAYOUT) return { error: `The minimum payout is ${usd(MIN_PAYOUT)}.` };
   if (amount < method.min)
     return { error: `Minimum payout for ${method.name} is ${usd(method.min)}.` };
 
-  const [wallet] = await db()
-    .select({ balance: user.balance })
-    .from(user)
-    .where(eq(user.id, session.user.id))
-    .limit(1);
-  const balance = Number(wallet?.balance ?? 0);
-  if (balance <= 0)
-    return { error: "You don't have any balance to withdraw yet. Earn some first." };
-  if (amount > balance) return { error: `You can request up to ${usd(balance)} right now.` };
-
-  const { fee, net } = feeFor(method, amount);
-
   try {
-    await db()
-      .insert(cpaPayoutRequest)
-      .values({
-        id: createId("prq"),
-        userId: session.user.id,
-        amount,
-        method: method.id as CpaPayoutMethod,
-        account,
-        accountName,
-        fee,
-        netAmount: net,
-        status: "PENDING",
-      });
+    const payout = await requestPayout(session.user.id, {
+      amount,
+      method: method.id,
+      account,
+      accountName,
+    });
+    revalidatePath("/dashboard");
+    revalidatePath("/dashboard/payouts");
+    revalidatePath("/admin/payouts");
+    return {
+      ok: true,
+      message: `Payout requested. We'll send ${usd(payout.netAmount)} to your ${method.name} account within 24 hours.`,
+    };
   } catch (error) {
+    if (error instanceof CoreError) return { error: error.message };
     console.error("[dashboard] payout request failed", error);
     return { error: "Could not submit the payout request. Please try again." };
   }
+}
 
-  revalidatePath("/dashboard");
-  revalidatePath("/dashboard/payouts");
-  revalidatePath("/admin/payouts");
-  return {
-    ok: true,
-    message: `Payout requested. We'll send ${usd(net)} to your ${method.name} account within 24 hours.`,
-  };
+export type SimulateFormState = { error?: string; ok?: boolean; message?: string };
+
+/** Test-only: write a real approved conversion so the database path can be checked end to end. */
+export async function simulateConversionAction(
+  _previous: SimulateFormState,
+  formData: FormData,
+): Promise<SimulateFormState> {
+  const session = await getSession();
+  if (!session) return { error: "Please sign in again." };
+  if (session.user.role === "ADVERTISER")
+    return { error: "Advertiser accounts cannot create publisher conversions." };
+
+  const offerId = String(formData.get("offerId") ?? "").trim() || null;
+  try {
+    const result = await simulateConversion(session.user.id, offerId);
+    revalidatePath("/dashboard");
+    revalidatePath("/dashboard/tracking");
+    return {
+      ok: true,
+      message: `Test approved: ${result.offerName} · ${usd(result.payout)} added to Available.`,
+    };
+  } catch (error) {
+    if (error instanceof CoreError) return { error: error.message };
+    console.error("[dashboard] simulate conversion failed", error);
+    return { error: "Could not record the test conversion. Please try again." };
+  }
 }
 
 /** Approve an offer for publishers to promote. */

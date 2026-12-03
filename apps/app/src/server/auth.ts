@@ -21,6 +21,7 @@ import { PRODUCT } from "@/lib/config";
 import { subdomainOrigin, subdomainSlug } from "@/lib/subdomain";
 import { cancelPlan } from "./billing-plans";
 import { captchaSiteKey, isAppHost } from "./captcha";
+import { logLogin } from "./cpa-core";
 import { cloudflareOn, removeHostname } from "./custom-hostnames";
 import { db } from "./db";
 import { demoPlugin } from "./demo";
@@ -213,13 +214,32 @@ export const auth = betterAuth({
   hooks: {
     // better-auth's two-factor check only runs on email sign-in. An account with two-factor on must
     // not get in through Google or GitHub without its code, so that session is dropped here.
+    // Successful email/password, sign-up and social sessions are also written to audit_logs.
     after: createAuthMiddleware(async (ctx) => {
-      if (!ctx.path.startsWith("/callback/") && ctx.path !== "/sign-in/social") return;
+      const path = ctx.path;
+      const social = path.startsWith("/callback/") || path === "/sign-in/social";
       const s = ctx.context.newSession;
-      if (!(s?.user as { twoFactorEnabled?: boolean } | undefined)?.twoFactorEnabled) return;
-      await ctx.context.internalAdapter.deleteSession(s!.session.token);
-      deleteSessionCookie(ctx);
-      throw ctx.redirect(`${env.APP_URL}/login?error=two_factor_required`);
+
+      if (social) {
+        if (!(s?.user as { twoFactorEnabled?: boolean } | undefined)?.twoFactorEnabled) {
+          if (s?.user) await logLogin(s.user.id, { method: "social", email: s.user.email });
+          return;
+        }
+        await ctx.context.internalAdapter.deleteSession(s!.session.token);
+        deleteSessionCookie(ctx);
+        throw ctx.redirect(`${env.APP_URL}/login?error=two_factor_required`);
+      }
+
+      if (
+        s?.user &&
+        (path === "/sign-in/email" ||
+          path === "/sign-up/email" ||
+          path === "/two-factor/verify" ||
+          path === "/two-factor/verify-totp" ||
+          path === "/two-factor/verify-backup-code")
+      ) {
+        await logLogin(s.user.id, { method: path, email: s.user.email });
+      }
     }),
   },
   plugins: [twoFactorPlugin({ issuer: PRODUCT.name }), ...turnstile(), demoPlugin(), nextCookies()],

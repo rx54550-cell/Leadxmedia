@@ -38,6 +38,7 @@ export type IdPrefix =
   | "res"
   | "msg"
   | "frd"
+  | "pbl"
   | "whe"
   | "whd"
   | "rpt"

@@ -1329,3 +1329,69 @@ export const cpaPayoutRequest = pgTable(
   },
   (t) => [index("cpa_payout_request_user_created").on(t.userId, t.createdAt)],
 );
+
+/* ------------------------------------------------------------------ CPA fraud, audit and postback logs */
+
+export const FRAUD_REASONS = ["bot", "duplicate", "vpn", "proxy"] as const;
+export type FraudReason = (typeof FRAUD_REASONS)[number];
+
+/** Every click the tracker refused to count. Kept apart from cpa_click so revenue is never polluted. */
+export const fraudLogs = pgTable(
+  "fraud_logs",
+  {
+    id: text("id").primaryKey(),
+    /** The click id the tracker minted for the rejected request. */
+    clickId: text("click_id").notNull(),
+    /** Publisher the traffic belonged to; nullable for malformed tracking links. */
+    userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
+    offerId: text("offer_id").references(() => cpaOffer.id, { onDelete: "cascade" }),
+    reason: text("reason").$type<FraudReason>().notNull(),
+    ip: text("ip"),
+    createdAt: created(),
+  },
+  (t) => [
+    index("fraud_logs_user_created").on(t.userId, t.createdAt),
+    index("fraud_logs_offer_ip_created").on(t.offerId, t.ip, t.createdAt),
+  ],
+);
+
+export const AUDIT_ACTIONS = ["payout_request", "conversion", "login"] as const;
+export type AuditAction = (typeof AUDIT_ACTIONS)[number];
+
+/** A human-readable trail of the money and access events that matter. */
+export const auditLogs = pgTable(
+  "audit_logs",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    action: text("action").$type<AuditAction>().notNull(),
+    details: jsonb("details").$type<Record<string, unknown>>().notNull().default({}),
+    createdAt: created(),
+  },
+  (t) => [index("audit_logs_user_created").on(t.userId, t.createdAt), index("audit_logs_action").on(t.action)],
+);
+
+/** Every advertiser postback, including rejected and duplicate attempts. Never stores the shared secret. */
+export const postbackLogs = pgTable(
+  "postback_logs",
+  {
+    id: text("id").primaryKey(),
+    clickId: text("click_id").notNull().default(""),
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    offerId: text("offer_id").references(() => cpaOffer.id, { onDelete: "set null" }),
+    rawData: jsonb("raw_data").$type<Record<string, unknown>>().notNull().default({}),
+    /** accepted | duplicate | invalid_secret | invalid_params | unknown_click | cap_reached | error */
+    status: text("status").notNull(),
+    createdAt: created(),
+  },
+  (t) => [
+    index("postback_logs_click_created").on(t.clickId, t.createdAt),
+    index("postback_logs_status_created").on(t.status, t.createdAt),
+  ],
+);
+
+export type FraudLog = typeof fraudLogs.$inferSelect;
+export type AuditLog = typeof auditLogs.$inferSelect;
+export type PostbackLog = typeof postbackLogs.$inferSelect;
