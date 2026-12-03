@@ -170,12 +170,14 @@ export default async function DashboardPage({
           </span>
           <h1 className="mt-3 text-[17px] font-semibold text-[#0F172A]">Could not load dashboard</h1>
           <p className="mt-1 text-[12px] text-[#64748B]">The database request failed. Your data is unchanged.</p>
-          <Link
-            href="/dashboard"
-            className="mt-4 inline-flex h-9 items-center justify-center rounded-lg bg-[#0F172A] px-4 text-[12px] font-semibold text-white hover:bg-[#1E293B]"
-          >
-            Retry
-          </Link>
+          <form action="/dashboard" method="get" className="mt-4">
+            <button
+              type="submit"
+              className="inline-flex h-9 items-center justify-center rounded-lg bg-[#0F172A] px-4 text-[12px] font-semibold text-white hover:bg-[#1E293B]"
+            >
+              Retry
+            </button>
+          </form>
         </div>
       </div>
     );

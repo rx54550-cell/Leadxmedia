@@ -306,8 +306,8 @@ async function groupRows(
     inner join ${cpaOffer} on ${cpaClick.offerId} = ${cpaOffer.id}
     left join ${cpaConversion} on ${cpaConversion.clickId} = ${cpaClick.id}
     where ${cpaClick.userId} = ${userId}
-      and ${cpaClick.createdAt} >= ${range.from}
-      and ${cpaClick.createdAt} < ${range.to}
+      and ${cpaClick.createdAt} >= ${range.from.toISOString()}::timestamptz
+      and ${cpaClick.createdAt} < ${range.to.toISOString()}::timestamptz
       ${geoWhere}
       ${deviceWhere}
     group by 1
@@ -342,7 +342,7 @@ async function getPacer(userId: string, timezone: ReportTimezone, now: Date): Pr
     from ${cpaConversion}
     where ${cpaConversion.userId} = ${userId}
       and ${cpaConversion.status} = 'APPROVED'
-      and ${cpaConversion.createdAt} >= ${monthStart}
+      and ${cpaConversion.createdAt} >= ${monthStart.toISOString()}::timestamptz
   `);
   const revenue = Number(row?.revenue ?? 0);
   const daysPassed = Math.max(1, parts.day);
