@@ -97,6 +97,10 @@ const config: NextConfig = {
       bodySizeLimit: "11mb",
     },
   },
+  // LeadXMedia is CPA-only. The SaaS product is gone, so every /saas/* URL lands on the CPA home.
+  async redirects() {
+    return [{ source: "/saas/:path+", destination: "/", permanent: false }];
+  },
   // Cache-Control for /op.js and /embed.js is set by their route handlers (ETag + versioned URLs)
   async headers() {
     return [

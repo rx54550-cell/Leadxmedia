@@ -246,6 +246,13 @@
       "when": 1796276985688,
       "tag": "0034_flowery_vulcan",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1796311011214,
+      "tag": "0035_lumpy_slipstream",
+      "breakpoints": true
     }
   ]
 }

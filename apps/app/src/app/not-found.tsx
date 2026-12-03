@@ -36,7 +36,7 @@ export default function NotFound() {
             <ArrowRight size={16} aria-hidden />
           </Link>
           <Link
-            href="/network"
+            href="/#offers"
             className="inline-flex h-12 items-center justify-center gap-2 rounded-xl border border-[#E2E8F0] bg-white px-6 text-[13.5px] font-semibold text-[#0B1A33] transition-colors hover:bg-[#F8FAFC]"
           >
             Browse Offers

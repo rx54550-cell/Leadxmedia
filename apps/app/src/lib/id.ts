@@ -65,7 +65,16 @@ export type IdPrefix =
   | "bcu"
   | "bcn"
   | "vis"
-  | "run";
+  | "run"
+  | "acn"
+  | "cpg"
+  | "crv"
+  | "ldg"
+  | "ivc"
+  | "pag"
+  | "rvl"
+  | "avt"
+  | "pbt";
 
 export const createId = (prefix: IdPrefix) => `${prefix}_${randomString(16)}`;
 

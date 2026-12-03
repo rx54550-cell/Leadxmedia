@@ -123,10 +123,10 @@ export function AdminShell({
         <div className="flex flex-col gap-1 border-t border-border px-3 py-3">
           <span className="truncate px-2 text-xs text-subtle">{email}</span>
           <Link
-            href="/app"
+            href="/dashboard"
             className="flex h-8 items-center gap-2.5 rounded-md px-2 text-[13px] text-muted hover:bg-surface-3/70 hover:text-fg"
           >
-            <ArrowLeft className="size-[18px] text-subtle" aria-hidden /> Back to app
+            <ArrowLeft className="size-[18px] text-subtle" aria-hidden /> Back to dashboard
           </Link>
         </div>
       </aside>
@@ -146,8 +146,8 @@ export function AdminShell({
               <span className="ml-auto rounded-[4px] bg-neutral-soft px-1.5 py-0.5 text-[12px] text-neutral">
                 Read-only
               </span>
-              <Link href="/app" className="text-[13px] text-muted hover:text-fg lg:hidden">
-                Back to app
+              <Link href="/dashboard" className="text-[13px] text-muted hover:text-fg lg:hidden">
+                Back to dashboard
               </Link>
             </div>
             <nav

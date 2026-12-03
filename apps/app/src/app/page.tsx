@@ -354,7 +354,7 @@ function Hero() {
               <ArrowRight size={16} />
             </Link>
             <Link
-              href="/network"
+              href="/dashboard/offers"
               aria-label="Explore all CPA offers"
               data-track="view-offers"
               className="inline-flex h-12 items-center justify-center rounded-xl border border-[#E2E8F0] bg-white px-7 text-[14px] font-semibold text-[#0B1A33] transition-colors hover:border-[#CBD5E1] hover:bg-[#F8FAFC]"
@@ -414,7 +414,7 @@ function Offers() {
             </p>
           </div>
           <Link
-            href="/network"
+            href="/dashboard/offers"
             className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#1D4ED8] hover:text-[#1E40AF]"
           >
             View all offers

@@ -5,6 +5,8 @@ out
 .turbo
 .env
 .env.local
+.env*
+!.env.example
 *.log
 coverage
 *.tsbuildinfo

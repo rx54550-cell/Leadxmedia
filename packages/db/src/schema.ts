@@ -1724,3 +1724,284 @@ export type PublisherWebhook = typeof publisherWebhooks.$inferSelect;
 export type Notification = typeof notifications.$inferSelect;
 export type SupportTicket = typeof supportTickets.$inferSelect;
 export type Faq = typeof faqs.$inferSelect;
+
+/* ------------------------------------------------------------------ advertiser panel */
+
+export const ADVERTISER_CAMPAIGN_STATUSES = [
+  "DRAFT",
+  "PENDING_REVIEW",
+  "LIVE",
+  "PAUSED",
+  "REJECTED",
+  "CLOSED",
+] as const;
+export type AdvertiserCampaignStatus = (typeof ADVERTISER_CAMPAIGN_STATUSES)[number];
+
+export const ADVERTISER_PAYOUT_TYPES = ["CPL", "CPS", "CPI", "CPA"] as const;
+export type AdvertiserPayoutType = (typeof ADVERTISER_PAYOUT_TYPES)[number];
+
+export const ADVERTISER_LEDGER_KINDS = [
+  "DEPOSIT",
+  "ESCROW_RESERVE",
+  "ESCROW_RELEASE",
+  "CONVERSION_SPEND",
+  "REVERSAL_REFUND",
+  "PAYOUT",
+  "ADJUSTMENT",
+] as const;
+export type AdvertiserLedgerKind = (typeof ADVERTISER_LEDGER_KINDS)[number];
+
+export const ADVERTISER_INVOICE_STATUSES = ["PENDING", "PAID", "FAILED"] as const;
+export type AdvertiserInvoiceStatus = (typeof ADVERTISER_INVOICE_STATUSES)[number];
+
+export const ADVERTISER_PUBLISHER_STATUSES = ["PENDING", "APPROVED", "REJECTED", "PAUSED"] as const;
+export type AdvertiserPublisherStatus = (typeof ADVERTISER_PUBLISHER_STATUSES)[number];
+
+export const ADVERTISER_DEPOSIT_METHODS = ["bKash", "Nagad", "USDT", "Payoneer", "Wise", "Bank"] as const;
+export type AdvertiserDepositMethod = (typeof ADVERTISER_DEPOSIT_METHODS)[number];
+
+export const ADVERTISER_CREATIVE_SLOTS = ["300x250", "728x90", "logo"] as const;
+export type AdvertiserCreativeSlot = (typeof ADVERTISER_CREATIVE_SLOTS)[number];
+
+export type AdvertiserGeoPayout = { country: string; payout: number };
+
+/** One money account per advertiser. Balances are kept here, never on the publisher wallet. */
+export const advertiserAccount = pgTable(
+  "advertiser_account",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .unique()
+      .references(() => user.id, { onDelete: "cascade" }),
+    companyName: text("company_name").notNull().default(""),
+    website: text("website").notNull().default(""),
+    domain: text("domain").notNull().default(""),
+    /** TXT record value the advertiser publishes at _leadx-verification.<domain>. */
+    domainToken: text("domain_token").notNull(),
+    domainVerifiedAt: ts("domain_verified_at"),
+    domainCheckedAt: ts("domain_checked_at"),
+    domainLastError: text("domain_last_error"),
+    /** Available, unencumbered funds in USD. */
+    balance: doublePrecision("balance").notNull().default(0),
+    /** Funds reserved against submitted/live campaign budgets. */
+    escrow: doublePrecision("escrow").notNull().default(0),
+    lowBalanceNotifiedAt: ts("low_balance_notified_at"),
+    createdAt: created(),
+    updatedAt: updated(),
+  },
+  (t) => [index("advertiser_account_domain").on(t.domain)],
+);
+
+/** A campaign is the advertiser's unit of budget, targeting and reporting. */
+export const advertiserCampaign = pgTable(
+  "advertiser_campaign",
+  {
+    id: text("id").primaryKey(),
+    advertiserId: text("advertiser_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** The network offer created for this campaign. Null only while a draft is being built. */
+    offerId: text("offer_id").references(() => cpaOffer.id, { onDelete: "set null" }),
+    name: text("name").notNull(),
+    vertical: text("vertical").notNull().default("General"),
+    description: text("description").notNull().default(""),
+    allowedTraffic: text("allowed_traffic").notNull().default(""),
+    disallowedTraffic: text("disallowed_traffic").notNull().default(""),
+    payoutType: text("payout_type").$type<AdvertiserPayoutType>().notNull().default("CPL"),
+    basePayout: doublePrecision("base_payout").notNull().default(0),
+    /** [{ country: "US", payout: 2.5 }] — traffic from a country not listed is rejected. */
+    geoPayouts: jsonb("geo_payouts").$type<AdvertiserGeoPayout[]>().notNull().default([]),
+    targetGeos: jsonb("target_geos").$type<string[]>().notNull().default([]),
+    device: text("device").notNull().default("All"),
+    os: text("os").notNull().default("All"),
+    dailyCap: integer("daily_cap"),
+    totalCap: integer("total_cap"),
+    totalBudget: doublePrecision("total_budget").notNull().default(0),
+    /** Approved conversion spend, net of reversals. */
+    spent: doublePrecision("spent").notNull().default(0),
+    /** Budget still held in escrow for this campaign. Released on close. */
+    escrowHeld: doublePrecision("escrow_held").notNull().default(0),
+    landingUrl: text("landing_url").notNull().default(""),
+    backupLandingUrl: text("backup_landing_url").notNull().default(""),
+    postbackUrl: text("postback_url").notNull().default(""),
+    secretKey: text("secret_key").notNull(),
+    status: text("status").$type<AdvertiserCampaignStatus>().notNull().default("PENDING_REVIEW"),
+    reviewNote: text("review_note"),
+    termsAcceptedAt: ts("terms_accepted_at"),
+    submittedAt: ts("submitted_at"),
+    liveAt: ts("live_at"),
+    closedAt: ts("closed_at"),
+    createdAt: created(),
+    updatedAt: updated(),
+  },
+  (t) => [
+    index("advertiser_campaign_advertiser_created").on(t.advertiserId, t.createdAt),
+    index("advertiser_campaign_status").on(t.status),
+    index("advertiser_campaign_offer").on(t.offerId),
+  ],
+);
+
+/** Validated creative bytes. `draftKey` lets the wizard upload before the campaign row exists. */
+export const advertiserCreative = pgTable(
+  "advertiser_creative",
+  {
+    id: text("id").primaryKey(),
+    advertiserId: text("advertiser_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    campaignId: text("campaign_id").references(() => advertiserCampaign.id, { onDelete: "cascade" }),
+    draftKey: text("draft_key").notNull(),
+    slot: text("slot").$type<AdvertiserCreativeSlot>().notNull(),
+    filename: text("filename").notNull(),
+    mime: text("mime").notNull(),
+    width: integer("width").notNull(),
+    height: integer("height").notNull(),
+    bytes: bytea("bytes").notNull(),
+    createdAt: created(),
+  },
+  (t) => [
+    index("advertiser_creative_draft").on(t.draftKey),
+    index("advertiser_creative_campaign").on(t.campaignId),
+    uniqueIndex("advertiser_creative_draft_slot").on(t.draftKey, t.slot),
+  ],
+);
+
+/** Immutable double-entry trail of every dollar that moves in the advertiser account. */
+export const advertiserLedger = pgTable(
+  "advertiser_ledger",
+  {
+    id: text("id").primaryKey(),
+    advertiserId: text("advertiser_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    kind: text("kind").$type<AdvertiserLedgerKind>().notNull(),
+    /** Positive major units. Direction is implied by kind. */
+    amount: doublePrecision("amount").notNull(),
+    balanceAfter: doublePrecision("balance_after").notNull(),
+    escrowAfter: doublePrecision("escrow_after").notNull(),
+    campaignId: text("campaign_id").references(() => advertiserCampaign.id, { onDelete: "set null" }),
+    invoiceId: text("invoice_id"),
+    /** Idempotency key: conv:<id>, rev:<id>, dep:<invoice>, reserve:<campaign>:<suffix>. */
+    reference: text("reference"),
+    note: text("note").notNull().default(""),
+    createdAt: created(),
+  },
+  (t) => [
+    index("advertiser_ledger_advertiser_created").on(t.advertiserId, t.createdAt),
+    index("advertiser_ledger_campaign").on(t.campaignId),
+    uniqueIndex("advertiser_ledger_reference").on(t.advertiserId, t.reference).where(sql`reference is not null`),
+  ],
+);
+
+/** A manual top-up claim. Money is credited only after finance confirms the transaction. */
+export const advertiserInvoice = pgTable(
+  "advertiser_invoice",
+  {
+    id: text("id").primaryKey(),
+    advertiserId: text("advertiser_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    number: text("number").notNull().unique(),
+    amount: doublePrecision("amount").notNull(),
+    method: text("method").$type<AdvertiserDepositMethod>().notNull(),
+    txnId: text("txn_id").notNull(),
+    status: text("status").$type<AdvertiserInvoiceStatus>().notNull().default("PENDING"),
+    note: text("note").notNull().default(""),
+    reviewedBy: text("reviewed_by"),
+    reviewedAt: ts("reviewed_at"),
+    createdAt: created(),
+  },
+  (t) => [index("advertiser_invoice_advertiser_created").on(t.advertiserId, t.createdAt)],
+);
+
+/** Per-publisher terms for one advertiser. A private payout overrides the campaign base payout. */
+export const advertiserPublisherAgreement = pgTable(
+  "advertiser_publisher_agreement",
+  {
+    id: text("id").primaryKey(),
+    advertiserId: text("advertiser_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    publisherId: text("publisher_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    status: text("status").$type<AdvertiserPublisherStatus>().notNull().default("PENDING"),
+    privatePayout: doublePrecision("private_payout"),
+    note: text("note").notNull().default(""),
+    createdAt: created(),
+    updatedAt: updated(),
+  },
+  (t) => [
+    uniqueIndex("advertiser_publisher_agreement_pair").on(t.advertiserId, t.publisherId),
+    index("advertiser_publisher_agreement_advertiser").on(t.advertiserId, t.updatedAt),
+  ],
+);
+
+/** Every test postback the wizard fires, including failures. Never shown to another advertiser. */
+export const advertiserPostbackTest = pgTable(
+  "advertiser_postback_test",
+  {
+    id: text("id").primaryKey(),
+    advertiserId: text("advertiser_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    campaignId: text("campaign_id").references(() => advertiserCampaign.id, { onDelete: "set null" }),
+    url: text("url").notNull(),
+    secret: text("secret").notNull(),
+    ok: boolean("ok").notNull().default(false),
+    responseStatus: integer("response_status"),
+    responseBody: text("response_body"),
+    error: text("error"),
+    createdAt: created(),
+  },
+  (t) => [index("advertiser_postback_test_advertiser_created").on(t.advertiserId, t.createdAt)],
+);
+
+/** A conversion reversed from the advertiser's report, with the reason kept for audit. */
+export const advertiserReversal = pgTable(
+  "advertiser_reversal",
+  {
+    id: text("id").primaryKey(),
+    advertiserId: text("advertiser_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    campaignId: text("campaign_id").references(() => advertiserCampaign.id, { onDelete: "set null" }),
+    conversionId: text("conversion_id")
+      .notNull()
+      .unique()
+      .references(() => cpaConversion.id, { onDelete: "cascade" }),
+    amount: doublePrecision("amount").notNull(),
+    reason: text("reason").notNull(),
+    createdAt: created(),
+  },
+  (t) => [index("advertiser_reversal_advertiser_created").on(t.advertiserId, t.createdAt)],
+);
+
+/** The dashboard activity feed. Short, factual, money-aware. */
+export const advertiserActivity = pgTable(
+  "advertiser_activity",
+  {
+    id: text("id").primaryKey(),
+    advertiserId: text("advertiser_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    kind: text("kind").notNull(),
+    title: text("title").notNull(),
+    detail: text("detail").notNull().default(""),
+    amount: doublePrecision("amount"),
+    campaignId: text("campaign_id").references(() => advertiserCampaign.id, { onDelete: "set null" }),
+    createdAt: created(),
+  },
+  (t) => [index("advertiser_activity_advertiser_created").on(t.advertiserId, t.createdAt)],
+);
+
+export type AdvertiserAccount = typeof advertiserAccount.$inferSelect;
+export type AdvertiserCampaign = typeof advertiserCampaign.$inferSelect;
+export type AdvertiserCreative = typeof advertiserCreative.$inferSelect;
+export type AdvertiserLedger = typeof advertiserLedger.$inferSelect;
+export type AdvertiserInvoice = typeof advertiserInvoice.$inferSelect;
+export type AdvertiserPublisherAgreement = typeof advertiserPublisherAgreement.$inferSelect;
+export type AdvertiserPostbackTest = typeof advertiserPostbackTest.$inferSelect;
+export type AdvertiserReversal = typeof advertiserReversal.$inferSelect;
+export type AdvertiserActivity = typeof advertiserActivity.$inferSelect;
