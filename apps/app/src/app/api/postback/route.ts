@@ -1,4 +1,13 @@
-import { cpaClick, cpaConversion, cpaLead, cpaOffer, click, offer, user } from "@leadxmedia/db";
+import {
+  cpaClick,
+  cpaConversion,
+  cpaLead,
+  cpaOffer,
+  click,
+  kvStore,
+  offer,
+  user,
+} from "@leadxmedia/db";
 import { and, eq, gte, sql } from "drizzle-orm";
 import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
@@ -9,6 +18,38 @@ import { writeAudit, writePostbackLog } from "@/server/cpa-core";
 export const dynamic = "force-dynamic";
 
 const noStore = { "Cache-Control": "no-store, max-age=0" };
+
+/**
+ * The postback secret normally comes from CPA_POSTBACK_SECRET. Vercel projects that were
+ * created before that variable existed can still be secured without a redeploy: the same
+ * secret may live in the kv table under this key. The environment wins when both are set.
+ */
+const POSTBACK_SECRET_KEY = "cpa:postback_secret";
+const SECRET_CACHE_MS = 60_000;
+let secretCache: { value: string; at: number } | null = null;
+
+async function postbackSecret(): Promise<string | undefined> {
+  const env = process.env.CPA_POSTBACK_SECRET?.trim();
+  if (env) return env;
+
+  if (secretCache && Date.now() - secretCache.at < SECRET_CACHE_MS) return secretCache.value;
+
+  try {
+    const [row] = await db()
+      .select({ value: kvStore.value })
+      .from(kvStore)
+      .where(eq(kvStore.key, POSTBACK_SECRET_KEY))
+      .limit(1);
+    const value = typeof row?.value?.secret === "string" ? row.value.secret.trim() : "";
+    if (value) {
+      secretCache = { value, at: Date.now() };
+      return value;
+    }
+  } catch (error) {
+    console.error("[cpa] postback secret lookup failed", error);
+  }
+  return undefined;
+}
 
 type Status = "PENDING" | "APPROVED" | "REJECTED";
 
@@ -112,7 +153,7 @@ async function handle(req: NextRequest) {
     ""
   ).trim();
 
-  const secret = process.env.CPA_POSTBACK_SECRET;
+  const secret = await postbackSecret();
   if (!secret) {
     await log(clickId || null, null, null, raw, "secret_not_configured");
     return NextResponse.json({ error: "Postback is not configured" }, { status: 503, headers: noStore });
