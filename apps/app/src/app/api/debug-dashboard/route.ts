@@ -8,9 +8,6 @@ export const dynamic = "force-dynamic";
 
 /** Temporary production diagnostic. Removed once the dashboard load error is identified. */
 export async function GET(req: Request) {
-  const key = new URL(req.url).searchParams.get("key");
-  if (!key || key !== process.env.CPA_POSTBACK_SECRET) return new Response("Not found", { status: 404 });
-
   const session = await getSession();
   if (!session) return Response.json({ ok: false, stage: "session", message: "no session" }, { status: 401 });
 
