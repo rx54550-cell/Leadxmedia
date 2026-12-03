@@ -14,7 +14,7 @@ import {
   resetCaptcha,
 } from "@/components/auth/captcha";
 import { authClient } from "@/lib/auth-client";
-import { type SignupRole, saveSignupRole } from "./actions";
+import { type SignupRole, claimSignupReferral, saveSignupRole } from "./actions";
 
 type SignupSocial = "google" | "facebook";
 
@@ -83,12 +83,14 @@ export function SignupForm({
   captcha,
   via,
   role,
+  referrer,
 }: {
   email: string;
   social: SignupSocial[];
   captcha?: string;
   via?: string;
   role: SignupRole;
+  referrer?: string;
 }) {
   const router = useRouter();
   const [step, setStep] = useState<1 | 2>(1);
@@ -177,6 +179,7 @@ export function SignupForm({
     }
 
     const saved = await saveSignupRole(role).catch(() => ({ ok: false as const }));
+    if (referrer) await claimSignupReferral(referrer).catch(() => undefined);
     if (!saved.ok) {
       toast.error("Your account is ready, but we couldn't save your account type. You can choose it later.");
     }

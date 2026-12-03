@@ -2,9 +2,12 @@
 
 import {
   Coins,
+  MessageSquare as Headset,
   LayoutDashboard,
   Link2,
   MoreHorizontal,
+  Settings2,
+  Sparkles,
   Wallet,
   type Icon,
 } from "@leadxmedia/ui/icons";
@@ -27,8 +30,15 @@ export function TopNav({ role }: { role: string }) {
     ...(role === "ADVERTISER"
       ? [{ href: "/dashboard/my-offers", label: "My Offers", icon: Coins }]
       : []),
+    ...(role === "ADVERTISER" ? [] : [{ href: "/dashboard/tools", label: "Tools", icon: Sparkles }]),
     { href: "/dashboard/payouts", label: "Payouts", icon: Wallet },
     { href: "/dashboard/tracking", label: "Tracking", icon: Link2 },
+    ...(role === "ADVERTISER"
+      ? []
+      : [
+          { href: "/dashboard/support", label: "Support", icon: Headset },
+          { href: "/dashboard/settings", label: "Settings", icon: Settings2 },
+        ]),
   ];
 
   return (

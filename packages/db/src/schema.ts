@@ -1231,6 +1231,12 @@ export const cpaOffer = pgTable(
     type: text("type").$type<CpaOfferType>().notNull().default("SOI"),
     advertiserName: text("advertiser_name").notNull(),
     advertiserId: text("advertiser_id"),
+    /** Offer category shown in the publisher browse filters. */
+    category: text("category").notNull().default("General"),
+    /** Curated placements. */
+    isTop: boolean("is_top").notNull().default(false),
+    isTrending: boolean("is_trending").notNull().default(false),
+    isApproved: boolean("is_approved").notNull().default(true),
     /** Where the click is forwarded, with the click id appended as subId. */
     trackingUrl: text("tracking_url").notNull(),
     /** Optional advertiser S2S postback template. */
@@ -1266,6 +1272,17 @@ export const cpaClick = pgTable(
     country: text("country"),
     /** The publisher's own tracking token (their sub id). */
     subId: text("sub_id"),
+    /** Link-builder dimensions; every one is a real DB column so reports can GROUP BY it. */
+    sub1: text("sub1"),
+    sub2: text("sub2"),
+    sub3: text("sub3"),
+    sub4: text("sub4"),
+    sub5: text("sub5"),
+    trafficSource: text("traffic_source"),
+    creative: text("creative"),
+    landingPage: text("landing_page"),
+    /** The publisher_links row that produced this click, when the click came from the builder. */
+    linkId: text("link_id"),
     createdAt: created(),
   },
   (t) => [
@@ -1355,7 +1372,30 @@ export const fraudLogs = pgTable(
   ],
 );
 
-export const AUDIT_ACTIONS = ["payout_request", "conversion", "login"] as const;
+export const AUDIT_ACTIONS = [
+  "payout_request",
+  "conversion",
+  "login",
+  "link_created",
+  "link_copied",
+  "locker_created",
+  "offer_bookmarked",
+  "api_key_created",
+  "api_key_revoked",
+  "postback_created",
+  "postback_tested",
+  "webhook_saved",
+  "settings_updated",
+  "kyc_submitted",
+  "ticket_created",
+  "callback_requested",
+  "notification_read",
+  "referral_created",
+  "report_toggled",
+  "smartlink_created",
+  "landing_page_viewed",
+  "unlock",
+] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
 /** A human-readable trail of the money and access events that matter. */
@@ -1384,6 +1424,12 @@ export const postbackLogs = pgTable(
     rawData: jsonb("raw_data").$type<Record<string, unknown>>().notNull().default({}),
     /** accepted | duplicate | invalid_secret | invalid_params | unknown_click | cap_reached | error */
     status: text("status").notNull(),
+    /** Destination used by a global postback test, and the response it returned. */
+    url: text("url"),
+    responseStatus: integer("response_status"),
+    responseBody: text("response_body"),
+    /** advertiser | test | webhook */
+    source: text("source").notNull().default("advertiser"),
     createdAt: created(),
   },
   (t) => [
@@ -1395,3 +1441,286 @@ export const postbackLogs = pgTable(
 export type FraudLog = typeof fraudLogs.$inferSelect;
 export type AuditLog = typeof auditLogs.$inferSelect;
 export type PostbackLog = typeof postbackLogs.$inferSelect;
+
+/* ------------------------------------------------------------------ publisher platform (Sniper scope) */
+
+/** Per-publisher preferences. Created lazily the first time the dashboard or settings is opened. */
+export const publisherSettings = pgTable("publisher_settings", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  /** IANA timezone used by every report date boundary. Default is GMT+6. */
+  timezone: text("timezone").notNull().default("Asia/Dhaka"),
+  kycStatus: text("kyc_status").$type<"NOT_SUBMITTED" | "PENDING" | "VERIFIED" | "REJECTED">().notNull().default("NOT_SUBMITTED"),
+  kycDocument: text("kyc_document"),
+  payoutMethod: text("payout_method"),
+  payoutAccount: text("payout_account"),
+  payoutAccountName: text("payout_account_name"),
+  /** Preference only; enabling real 2FA still completes through the auth provider. */
+  twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
+  dailyReport: boolean("daily_report").notNull().default(false),
+  createdAt: created(),
+  updatedAt: updated(),
+});
+
+/** A generated tracking link. `id` is the click id used in the public URL. */
+export const publisherLinks = pgTable(
+  "publisher_links",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    offerId: text("offer_id")
+      .notNull()
+      .references(() => cpaOffer.id, { onDelete: "cascade" }),
+    shortCode: text("short_code").unique(),
+    trafficSource: text("traffic_source"),
+    creative: text("creative"),
+    landingPage: text("landing_page"),
+    sub1: text("sub1"),
+    sub2: text("sub2"),
+    sub3: text("sub3"),
+    sub4: text("sub4"),
+    sub5: text("sub5"),
+    clicks: integer("clicks").notNull().default(0),
+    createdAt: created(),
+  },
+  (t) => [
+    index("publisher_links_user_created").on(t.userId, t.createdAt),
+    index("publisher_links_offer").on(t.offerId),
+    index("publisher_links_short").on(t.shortCode),
+  ],
+);
+
+/** Per-publisher bookmarked offers for the Bookmarked browse tab. */
+export const offerBookmarks = pgTable(
+  "offer_bookmarks",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    offerId: text("offer_id")
+      .notNull()
+      .references(() => cpaOffer.id, { onDelete: "cascade" }),
+    createdAt: created(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.offerId] })],
+);
+
+export const LOCKER_TYPES = ["content", "url", "file", "video", "offer_wall"] as const;
+export type LockerType = (typeof LOCKER_TYPES)[number];
+
+/** CPAGrip-style monetization units. One table, a typed config per locker type. */
+export const publisherLockers = pgTable(
+  "publisher_lockers",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    type: text("type").$type<LockerType>().notNull(),
+    name: text("name").notNull(),
+    title: text("title").notNull().default(""),
+    template: text("template").notNull().default("clean"),
+    unlockCondition: text("unlock_condition").notNull().default("Complete 1 Offer"),
+    lockedUrl: text("locked_url"),
+    unlockDuration: text("unlock_duration").notNull().default("24h"),
+    videoUrl: text("video_url"),
+    overlayText: text("overlay_text").notNull().default(""),
+    pointsPerDollar: doublePrecision("points_per_dollar").notNull().default(100),
+    createdAt: created(),
+    updatedAt: updated(),
+  },
+  (t) => [index("publisher_lockers_user_created").on(t.userId, t.createdAt)],
+);
+
+/** Publisher landing pages. Each one is an offer-backed trackable destination. */
+export const landingPages = pgTable(
+  "landing_pages",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
+    offerId: text("offer_id").references(() => cpaOffer.id, { onDelete: "set null" }),
+    name: text("name").notNull(),
+    slug: text("slug").notNull().unique(),
+    url: text("url").notNull(),
+    createdAt: created(),
+  },
+  (t) => [index("landing_pages_user_created").on(t.userId, t.createdAt)],
+);
+
+/** One publisher-owned SmartLink. The route chooses the best DB offer for each visitor's GEO/device. */
+export const smartLinks = pgTable(
+  "smart_links",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    slug: text("slug").notNull().unique(),
+    createdAt: created(),
+  },
+  (t) => [index("smart_links_user_created").on(t.userId, t.createdAt)],
+);
+
+/** Publisher-configured outbound postback URL, used by the Test Postback button and conversions. */
+export const publisherPostbacks = pgTable(
+  "publisher_postbacks",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull().default("Global Postback"),
+    url: text("url").notNull(),
+    enabled: boolean("enabled").notNull().default(true),
+    createdAt: created(),
+  },
+  (t) => [index("publisher_postbacks_user").on(t.userId)],
+);
+
+/** Hashed feed keys. The plaintext is shown once, by the server action that creates it. */
+export const publisherApiKeys = pgTable(
+  "publisher_api_keys",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    prefix: text("prefix").notNull(),
+    hash: text("hash").notNull().unique(),
+    lastUsedAt: ts("last_used_at"),
+    revokedAt: ts("revoked_at"),
+    createdAt: created(),
+  },
+  (t) => [index("publisher_api_keys_user").on(t.userId)],
+);
+
+/** Outbound conversion webhook configured by a publisher. */
+export const publisherWebhooks = pgTable(
+  "publisher_webhooks",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    url: text("url").notNull(),
+    secret: text("secret").notNull(),
+    events: text("events").array().notNull().default(sql`ARRAY['conversion']::text[]`),
+    enabled: boolean("enabled").notNull().default(true),
+    createdAt: created(),
+  },
+  (t) => [index("publisher_webhooks_user").on(t.userId)],
+);
+
+export const publisherWebhookLogs = pgTable(
+  "publisher_webhook_logs",
+  {
+    id: text("id").primaryKey(),
+    webhookId: text("webhook_id")
+      .notNull()
+      .references(() => publisherWebhooks.id, { onDelete: "cascade" }),
+    event: text("event").notNull(),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull().default({}),
+    status: text("status").notNull().default("pending"),
+    responseStatus: integer("response_status"),
+    responseBody: text("response_body"),
+    createdAt: created(),
+  },
+  (t) => [index("publisher_webhook_logs_webhook").on(t.webhookId, t.createdAt)],
+);
+
+/** Real dashboard notifications. Marking one read is a DB update, not local state. */
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    type: text("type").notNull().default("system"),
+    title: text("title").notNull(),
+    body: text("body").notNull().default(""),
+    read: boolean("read").notNull().default(false),
+    createdAt: created(),
+  },
+  (t) => [index("notifications_user_created").on(t.userId, t.createdAt)],
+);
+
+export const supportTickets = pgTable(
+  "support_tickets",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    subject: text("subject").notNull(),
+    message: text("message").notNull(),
+    status: text("status").$type<"Open" | "Closed">().notNull().default("Open"),
+    createdAt: created(),
+    updatedAt: updated(),
+  },
+  (t) => [index("support_tickets_user_created").on(t.userId, t.createdAt)],
+);
+
+/** FAQ copy is stored in the DB so the support page can be changed without a deploy. */
+export const faqs = pgTable(
+  "faqs",
+  {
+    id: text("id").primaryKey(),
+    question: text("question").notNull(),
+    answer: text("answer").notNull(),
+    sortOrder: integer("sort_order").notNull().default(0),
+    isActive: boolean("is_active").notNull().default(true),
+    createdAt: created(),
+  },
+  (t) => [index("faqs_order").on(t.sortOrder)],
+);
+
+export const callbackRequests = pgTable(
+  "callback_requests",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    phone: text("phone").notNull(),
+    note: text("note").notNull().default(""),
+    status: text("status").$type<"PENDING" | "CALLED">().notNull().default("PENDING"),
+    createdAt: created(),
+  },
+  (t) => [index("callback_requests_user_created").on(t.userId, t.createdAt)],
+);
+
+/** Publisher-to-publisher referral. The referred user id is unique so one signup can only be claimed once. */
+export const publisherReferrals = pgTable(
+  "publisher_referrals",
+  {
+    id: text("id").primaryKey(),
+    referrerUserId: text("referrer_user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    referredUserId: text("referred_user_id")
+      .notNull()
+      .unique()
+      .references(() => user.id, { onDelete: "cascade" }),
+    earnings: doublePrecision("earnings").notNull().default(0),
+    createdAt: created(),
+  },
+  (t) => [index("publisher_referrals_referrer").on(t.referrerUserId, t.createdAt)],
+);
+
+export type PublisherSettings = typeof publisherSettings.$inferSelect;
+export type PublisherLink = typeof publisherLinks.$inferSelect;
+export type PublisherLocker = typeof publisherLockers.$inferSelect;
+export type LandingPage = typeof landingPages.$inferSelect;
+export type SmartLink = typeof smartLinks.$inferSelect;
+export type PublisherPostback = typeof publisherPostbacks.$inferSelect;
+export type PublisherApiKey = typeof publisherApiKeys.$inferSelect;
+export type PublisherWebhook = typeof publisherWebhooks.$inferSelect;
+export type Notification = typeof notifications.$inferSelect;
+export type SupportTicket = typeof supportTickets.$inferSelect;
+export type Faq = typeof faqs.$inferSelect;

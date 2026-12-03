@@ -10,15 +10,31 @@ function inputFrom(req: NextRequest) {
     userId: p.get("p") ?? p.get("user") ?? p.get("publisher") ?? "",
     offerId: p.get("offer") ?? "",
     subId: p.get("sub") ?? p.get("subId") ?? null,
+    sub1: p.get("sub1"),
+    sub2: p.get("sub2"),
+    sub3: p.get("sub3"),
+    sub4: p.get("sub4"),
+    sub5: p.get("sub5"),
+    trafficSource: p.get("traffic"),
+    creative: p.get("creative"),
+    landingPage: p.get("lp"),
   };
 }
 
 function payload(req: NextRequest) {
-  const { userId, offerId, subId } = inputFrom(req);
+  const { userId, offerId, subId, sub1, sub2, sub3, sub4, sub5, trafficSource, creative, landingPage } = inputFrom(req);
   return {
     userId,
     offerId,
     subId,
+    sub1,
+    sub2,
+    sub3,
+    sub4,
+    sub5,
+    trafficSource,
+    creative,
+    landingPage,
     ip: clientIp(req),
     userAgent: req.headers.get("user-agent"),
     country: countryFromHeaders(req.headers),

@@ -14,6 +14,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createId } from "@/lib/id";
 import { db } from "@/server/db";
 import { writeAudit, writePostbackLog } from "@/server/cpa-core";
+import { sendConversionWebhook } from "@/server/publisher";
 
 export const dynamic = "force-dynamic";
 
@@ -341,6 +342,17 @@ async function networkPostback(input: {
     });
 
     await log(clickId, row.click.userId, row.offer.id, raw, outcome.status.toLowerCase());
+    if (!outcome.duplicate) {
+      void sendConversionWebhook(row.click.userId, {
+        event: "conversion",
+        conversionId: outcome.conversionId,
+        clickId,
+        offerId: row.offer.id,
+        offerName: row.offer.name,
+        status: outcome.status,
+        payout: outcome.payout,
+      }).catch(() => undefined);
+    }
     return NextResponse.json(outcome, { headers: noStore });
   } catch (error) {
     if (error instanceof CapReached) {

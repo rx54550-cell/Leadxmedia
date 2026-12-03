@@ -1,17 +1,113 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { OfferTable } from "@/components/dashboard/offer-table";
+import {
+  ArrowRight,
+  BadgeCheck,
+  Flag,
+  Coins,
+  Globe,
+  QrCode,
+  Sparkles,
+  Star,
+  TrendUp,
+} from "@leadxmedia/ui/icons";
+import { appUrl } from "@/lib/app-url";
+import { int, usd } from "@/lib/network-format";
 import { getSession } from "@/server/auth";
-import { listOffers, offerFacets, type OfferFilters } from "@/server/network";
+import {
+  OFFER_TABS,
+  browseOffers,
+  listLandingPages,
+  offerFacets,
+  offerTab,
+  publisherLink,
+  trackingUrlFor,
+  type BrowserOffer,
+  type OfferTab,
+} from "@/server/publisher";
+import { CopyLogButton } from "@/components/dashboard/copy-log-button";
+import { createLinkAction, toggleBookmarkAction } from "../sniper-actions";
 
 export const metadata: Metadata = { title: "Offers" };
 export const dynamic = "force-dynamic";
 
-const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
+const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value) ?? "";
 
-const selectClass =
+const TAB_LABEL: Record<OfferTab, string> = {
+  top: "Top",
+  trending: "Trending",
+  new: "New",
+  bookmarked: "Bookmarked",
+  approved: "Approved",
+};
+const TAB_ICON: Record<OfferTab, typeof Star> = {
+  top: Star,
+  trending: TrendUp,
+  new: Sparkles,
+  bookmarked: Flag,
+  approved: BadgeCheck,
+};
+
+const inputClass =
   "h-9 w-full rounded-lg border border-[#E2E8F0] bg-white px-2.5 text-[12px] text-[#0F172A] outline-none focus:border-[#2563EB]";
+const labelClass = "text-[10px] font-semibold tracking-[0.06em] text-[#64748B] uppercase";
+
+function OfferCard({ offer, tab }: { offer: BrowserOffer; tab: OfferTab }) {
+  return (
+    <div className="flex flex-col rounded-xl border border-[#E2E8F0] bg-white p-4">
+      <div className="flex items-start gap-3">
+        <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#EFF6FF] text-[11px] font-bold text-[#2563EB]">
+          {offer.country}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[13px] font-semibold text-[#0F172A]">{offer.name}</p>
+          <p className="truncate text-[11px] text-[#64748B]">{offer.advertiserName}</p>
+        </div>
+        <form action={toggleBookmarkAction}>
+          <input type="hidden" name="offerId" value={offer.id} />
+          <input type="hidden" name="tab" value={tab} />
+          <button
+            type="submit"
+            aria-label={offer.bookmarked ? "Remove bookmark" : "Bookmark offer"}
+            className={`inline-flex h-7 w-7 items-center justify-center rounded-lg ring-1 ${
+              offer.bookmarked ? "bg-[#FEF3C7] text-[#B45309] ring-[#FDE68A]" : "bg-white text-[#94A3B8] ring-[#E2E8F0]"
+            }`}
+          >
+            <Flag size={13} weight={offer.bookmarked ? "fill" : "regular"} aria-hidden />
+          </button>
+        </form>
+      </div>
+
+      <div className="mt-3 flex flex-wrap gap-1.5 text-[10px] font-semibold">
+        <span className="rounded-md bg-[#F1F5F9] px-1.5 py-0.5 text-[#475569]">{offer.device}</span>
+        <span className="rounded-md bg-[#F1F5F9] px-1.5 py-0.5 text-[#475569]">{offer.type}</span>
+        <span className="rounded-md bg-[#F1F5F9] px-1.5 py-0.5 text-[#475569]">{offer.category}</span>
+        {offer.isTop ? <span className="rounded-md bg-[#EFF6FF] px-1.5 py-0.5 text-[#2563EB]">Top</span> : null}
+        {offer.isTrending ? <span className="rounded-md bg-[#FEF3C7] px-1.5 py-0.5 text-[#92400E]">Trending</span> : null}
+      </div>
+
+      <p className="mt-2 line-clamp-2 text-[11px] leading-4 text-[#64748B]">{offer.description || "No description in the offer record."}</p>
+
+      <div className="mt-3 flex items-end justify-between border-t border-[#F1F5F9] pt-3">
+        <div>
+          <p className="text-[10px] uppercase tracking-[0.06em] text-[#94A3B8]">Payout</p>
+          <p className="text-[17px] font-semibold tabular-nums text-[#166534]">{usd(Number(offer.payout))}</p>
+        </div>
+        <div className="text-right">
+          <p className="text-[10px] uppercase tracking-[0.06em] text-[#94A3B8]">Cap</p>
+          <p className="text-[12px] font-semibold tabular-nums text-[#475569]">{offer.cap ? int(offer.cap) : "Uncapped"}</p>
+        </div>
+        <Link
+          href={`/dashboard/offers?tab=${tab}&offer=${offer.id}#builder`}
+          className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#2563EB] px-2.5 text-[11px] font-semibold text-white hover:bg-[#1D4ED8]"
+        >
+          Use <ArrowRight size={12} aria-hidden />
+        </Link>
+      </div>
+    </div>
+  );
+}
 
 export default async function OffersPage({
   searchParams,
@@ -22,124 +118,226 @@ export default async function OffersPage({
   if (!session) redirect("/login?next=%2Fdashboard%2Foffers");
 
   const sp = await searchParams;
-  const filters: OfferFilters = {
-    country: one(sp.country) || undefined,
-    device: one(sp.device) || undefined,
-    type: one(sp.type) || undefined,
-    advertiser: one(sp.advertiser) || undefined,
-    q: one(sp.q) || undefined,
+  const tab = offerTab(one(sp.tab));
+  const geo = one(sp.geo).toUpperCase();
+  const device = one(sp.device);
+  const category = one(sp.category);
+  const type = one(sp.type);
+  const minPayout = one(sp.minPayout);
+  const maxPayout = one(sp.maxPayout);
+  const preselect = one(sp.offer);
+  const created = one(sp.created);
+  const error = one(sp.error);
+
+  let offers: BrowserOffer[] = [];
+  let facets: Awaited<ReturnType<typeof offerFacets>> | null = null;
+  let landing: Awaited<ReturnType<typeof listLandingPages>> = [];
+  let loadError = "";
+  let generated: Awaited<ReturnType<typeof publisherLink>> = null;
+  try {
+    [offers, facets, landing] = await Promise.all([
+      browseOffers(session.user.id, { tab, geo, device, category, type, minPayout, maxPayout }),
+      offerFacets(),
+      listLandingPages(session.user.id),
+    ]);
+    if (created) generated = await publisherLink(created);
+  } catch (cause) {
+    console.error("[offers] load failed", cause);
+    loadError = "Could not load offers from the database. Please retry.";
+  }
+
+  const generatedUrl = generated ? trackingUrlFor(generated.link) : "";
+  const generatedShort = generated
+    ? `${appUrl()}/s/${generated.link.shortCode}`
+    : "";
+  const generatedQr = generatedUrl ? `${appUrl()}/api/qr?url=${encodeURIComponent(generatedShort || generatedUrl)}` : "";
+
+  const filterHref = (patch: Record<string, string>) => {
+    const q = new URLSearchParams({ tab, ...(geo ? { geo } : {}), ...(device ? { device } : {}), ...(category ? { category } : {}), ...(type ? { type } : {}), ...(minPayout ? { minPayout } : {}), ...(maxPayout ? { maxPayout } : {}), ...patch });
+    return `/dashboard/offers?${q.toString()}`;
   };
 
-  const [offers, facets] = await Promise.all([listOffers(filters), offerFacets()]);
-  const filtered = Boolean(filters.country || filters.device || filters.type || filters.advertiser || filters.q);
-
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-[22px] leading-7 font-semibold tracking-[-0.02em] text-[#0F172A]">CPA Offers</h1>
-          <p className="mt-1 text-[13px] text-[#64748B]">
-            {offers.length} live {offers.length === 1 ? "offer" : "offers"}
-            {filtered ? " match your filters" : " in the network"}. Filters run against the database.
+          <h1 className="text-[22px] font-semibold tracking-[-0.02em] text-[#0F172A]">Offers</h1>
+          <p className="text-[12px] text-[#64748B]">
+            {offers.length} offers from the database · tab and filters change the SQL query
           </p>
         </div>
-        {filtered ? (
-          <Link
-            href="/dashboard/offers"
-            className="self-start rounded-lg border border-[#E2E8F0] px-3 py-1.5 text-[12px] font-semibold text-[#334155] hover:bg-[#F8FAFC]"
-          >
-            Clear filters
-          </Link>
-        ) : null}
+        <Link href={filterHref({ tab: "bookmarked" })} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-white px-3 text-[12px] font-semibold text-[#475569] ring-1 ring-[#E2E8F0]">
+          <Flag size={14} aria-hidden /> My bookmarks
+        </Link>
       </div>
 
-      <form
-        method="get"
-        className="grid gap-3 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-4 sm:grid-cols-2 lg:grid-cols-6"
-      >
-        <label className="space-y-1 text-[11px] font-semibold text-[#64748B]">
-          Country
-          <select name="country" defaultValue={filters.country ?? ""} className={selectClass}>
-            <option value="">All countries</option>
-            {facets.countries.map((v) => (
-              <option key={v} value={v}>
-                {v}
-              </option>
-            ))}
+      {error ? <div className="rounded-xl border border-[#FCA5A5] bg-[#FEF2F2] p-3 text-[12px] text-[#991B1B]">{error}</div> : null}
+      {loadError ? <div className="rounded-xl border border-[#FCA5A5] bg-[#FEF2F2] p-3 text-[12px] text-[#991B1B]">{loadError}</div> : null}
+
+      {generated ? (
+        <div id="generated" className="rounded-xl border border-[#86EFAC] bg-[#F0FDF4] p-4">
+          <div className="flex flex-wrap items-center gap-2">
+            <BadgeCheck size={16} className="text-[#166534]" aria-hidden />
+            <h2 className="text-[14px] font-semibold text-[#166534]">Tracking link saved to publisher_links</h2>
+            <span className="ml-auto text-[11px] text-[#166534]">Offer: {generated.offer.name}</span>
+          </div>
+          <div className="mt-3 grid gap-2">
+            <div className="rounded-lg bg-white p-2.5 ring-1 ring-[#BBF7D0]">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">Generated link</p>
+              <p className="mt-1 break-all font-mono text-[11px] text-[#0F172A]">{generatedUrl}</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <CopyLogButton value={generatedUrl} linkId={generated.link.id} kind="tracking" label="Copy link" />
+                <a href={generatedUrl} target="_blank" rel="noreferrer" className="inline-flex h-8 items-center rounded-lg bg-[#0F172A] px-2.5 text-[11px] font-semibold text-white">Open</a>
+              </div>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <div className="rounded-lg bg-white p-2.5 ring-1 ring-[#BBF7D0]">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.06em] text-[#64748B]">Short link</p>
+                <p className="mt-1 break-all font-mono text-[11px] text-[#0F172A]">{generatedShort}</p>
+                <div className="mt-2"><CopyLogButton value={generatedShort} linkId={generated.link.id} kind="short" label="Copy short" /></div>
+              </div>
+              <div className="flex items-center gap-3 rounded-lg bg-white p-2.5 ring-1 ring-[#BBF7D0]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={generatedQr} alt="QR code for the generated tracking link" width={72} height={72} className="h-[72px] w-[72px] rounded-md" />
+                <div>
+                  <p className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-[0.06em] text-[#64748B]"><QrCode size={12} aria-hidden /> QR code</p>
+                  <p className="mt-1 text-[11px] text-[#64748B]">Scans to the same short link.</p>
+                  <a href={`${generatedQr}&download=1`} className="mt-1 inline-flex text-[11px] font-semibold text-[#2563EB]">Download SVG</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Tabs */}
+      <div className="flex flex-wrap items-center gap-1 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] p-1.5">
+        {OFFER_TABS.map((value) => {
+          const Icon = TAB_ICON[value];
+          const active = tab === value;
+          return (
+            <Link key={value} href={filterHref({ tab: value })} className={`inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[12px] font-semibold ${active ? "bg-[#2563EB] text-white" : "bg-white text-[#475569] ring-1 ring-[#E2E8F0] hover:bg-[#F8FAFC]"}`}>
+              <Icon size={13} aria-hidden /> {TAB_LABEL[value]}
+            </Link>
+          );
+        })}
+      </div>
+
+      {/* Filters */}
+      <form method="get" action="/dashboard/offers" className="grid gap-2 rounded-xl border border-[#E2E8F0] bg-white p-3 sm:grid-cols-2 lg:grid-cols-7">
+        <input type="hidden" name="tab" value={tab} />
+        <label className="flex flex-col gap-1">
+          <span className={labelClass}>GEO</span>
+          <select name="geo" defaultValue={geo} className={inputClass}>
+            <option value="">All GEOs</option>
+            {(facets?.countries ?? []).map((value) => <option key={value} value={value}>{value}</option>)}
           </select>
         </label>
-        <label className="space-y-1 text-[11px] font-semibold text-[#64748B]">
-          Device
-          <select name="device" defaultValue={filters.device ?? ""} className={selectClass}>
+        <label className="flex flex-col gap-1">
+          <span className={labelClass}>Device</span>
+          <select name="device" defaultValue={device} className={inputClass}>
             <option value="">All devices</option>
-            {facets.devices.map((v) => (
-              <option key={v} value={v}>
-                {v}
-              </option>
-            ))}
+            {(facets?.devices ?? []).map((value) => <option key={value} value={value}>{value}</option>)}
           </select>
         </label>
-        <label className="space-y-1 text-[11px] font-semibold text-[#64748B]">
-          Type
-          <select name="type" defaultValue={filters.type ?? ""} className={selectClass}>
+        <label className="flex flex-col gap-1">
+          <span className={labelClass}>Category</span>
+          <select name="category" defaultValue={category} className={inputClass}>
+            <option value="">All categories</option>
+            {(facets?.categories ?? []).map((value) => <option key={value} value={value}>{value}</option>)}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className={labelClass}>Conversion type</span>
+          <select name="type" defaultValue={type} className={inputClass}>
             <option value="">All types</option>
-            {facets.types.map((v) => (
-              <option key={v} value={v}>
-                {v}
-              </option>
-            ))}
+            {(facets?.types ?? []).map((value) => <option key={value} value={value}>{value}</option>)}
           </select>
         </label>
-        <label className="space-y-1 text-[11px] font-semibold text-[#64748B]">
-          Advertiser
-          <select name="advertiser" defaultValue={filters.advertiser ?? ""} className={selectClass}>
-            <option value="">All advertisers</option>
-            {facets.advertisers.map((v) => (
-              <option key={v} value={v}>
-                {v}
-              </option>
-            ))}
-          </select>
+        <label className="flex flex-col gap-1">
+          <span className={labelClass}>Min payout</span>
+          <input type="number" step="0.01" min="0" name="minPayout" defaultValue={minPayout} placeholder={facets ? String(facets.payout.min) : "0"} className={inputClass} />
         </label>
-        <label className="space-y-1 text-[11px] font-semibold text-[#64748B] sm:col-span-2 lg:col-span-2">
-          Search
-          <input
-            type="search"
-            name="q"
-            defaultValue={filters.q ?? ""}
-            placeholder="Offer name…"
-            className="h-9 w-full rounded-lg border border-[#E2E8F0] bg-white px-2.5 text-[12px] text-[#0F172A] outline-none placeholder:text-[#94A3B8] focus:border-[#2563EB]"
-          />
+        <label className="flex flex-col gap-1">
+          <span className={labelClass}>Max payout</span>
+          <input type="number" step="0.01" min="0" name="maxPayout" defaultValue={maxPayout} placeholder={facets ? String(facets.payout.max) : "0"} className={inputClass} />
         </label>
-        <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-6">
-          <button
-            type="submit"
-            className="h-9 rounded-lg bg-[#2563EB] px-4 text-[12px] font-semibold text-white hover:bg-[#1D4ED8]"
-          >
-            Apply filters
-          </button>
-          <Link
-            href="/dashboard/offers"
-            className="inline-flex h-9 items-center rounded-lg border border-[#E2E8F0] bg-white px-4 text-[12px] font-semibold text-[#334155] hover:bg-[#F8FAFC]"
-          >
-            Reset
-          </Link>
+        <div className="flex items-end gap-1.5">
+          <button type="submit" className="inline-flex h-9 flex-1 items-center justify-center rounded-lg bg-[#0F172A] px-3 text-[12px] font-semibold text-white">Filter</button>
+          <Link href="/dashboard/offers" className="inline-flex h-9 items-center rounded-lg bg-white px-2.5 text-[12px] font-semibold text-[#475569] ring-1 ring-[#E2E8F0]">Reset</Link>
         </div>
       </form>
 
-      <OfferTable
-        offers={offers}
-        empty={
-          filtered
-            ? "No live offers match these filters. Try a different country, device, type or advertiser."
-            : "No live offers in the network yet. Seed the database to add inventory."
-        }
-      />
+      {/* Offers */}
+      {offers.length ? (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {offers.map((offer) => <OfferCard key={offer.id} offer={offer} tab={tab} />)}
+        </div>
+      ) : (
+        <div className="rounded-xl border border-dashed border-[#E2E8F0] bg-[#F8FAFC] p-8 text-center text-[13px] text-[#64748B]">
+          {loadError ? "Offers could not be loaded." : "No offers match these DB filters. Reset the filters to see all active offers."}
+        </div>
+      )}
 
-      <p className="text-[11px] text-[#94A3B8]">
-        Rank follows creation date (oldest live offer first). Payouts are per approved conversion in USD. The
-        Get Link button copies your tracking URL with your click id appended as subId.
-      </p>
+      {/* Link builder */}
+      <div id="builder" className="rounded-xl border border-[#E2E8F0] bg-white">
+        <div className="border-b border-[#E2E8F0] p-4">
+          <h2 className="flex items-center gap-2 text-[15px] font-semibold text-[#0F172A]"><Coins size={15} aria-hidden /> Tracking link builder</h2>
+          <p className="text-[11px] text-[#64748B]">Three real steps. Generate writes to publisher_links and the audit log.</p>
+        </div>
+        <form action={createLinkAction} className="grid gap-4 p-4 lg:grid-cols-3">
+          <div className="space-y-2 rounded-lg border border-[#E2E8F0] p-3">
+            <p className="text-[11px] font-bold text-[#2563EB]">STEP 1 · Offer</p>
+            <label className="flex flex-col gap-1">
+              <span className={labelClass}>Choose offer</span>
+              <select name="offerId" required defaultValue={preselect} className={inputClass}>
+                <option value="" disabled>Select an offer</option>
+                {offers.map((offer) => <option key={offer.id} value={offer.id}>{offer.name} · {offer.country} · {usd(Number(offer.payout))}</option>)}
+              </select>
+            </label>
+            {offers.length === 0 ? <p className="text-[11px] text-[#991B1B]">No offers available to build a link.</p> : null}
+          </div>
+
+          <div className="space-y-2 rounded-lg border border-[#E2E8F0] p-3">
+            <p className="text-[11px] font-bold text-[#2563EB]">STEP 2 · Traffic</p>
+            <label className="flex flex-col gap-1">
+              <span className={labelClass}>Traffic source</span>
+              <select name="trafficSource" className={inputClass} defaultValue="TikTok">
+                {["TikTok", "Facebook", "YouTube", "WhatsApp", "Google", "Native", "Email", "Other"].map((value) => <option key={value} value={value}>{value}</option>)}
+              </select>
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className={labelClass}>Creative</span>
+              <input name="creative" maxLength={80} placeholder="e.g. video-01" className={inputClass} />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className={labelClass}>Landing page</span>
+              <select name="landingPage" className={inputClass} defaultValue="">
+                <option value="">No landing page (direct)</option>
+                {landing.map((page) => <option key={page.id} value={page.slug}>{page.name}</option>)}
+              </select>
+            </label>
+          </div>
+
+          <div className="space-y-2 rounded-lg border border-[#E2E8F0] p-3">
+            <p className="text-[11px] font-bold text-[#2563EB]">STEP 3 · Sub-IDs</p>
+            <div className="grid grid-cols-2 gap-1.5">
+              {["sub1", "sub2", "sub3", "sub4", "sub5"].map((name) => (
+                <label key={name} className="flex flex-col gap-1">
+                  <span className={labelClass}>{name}</span>
+                  <input name={name} maxLength={120} placeholder={name} className={inputClass} />
+                </label>
+              ))}
+            </div>
+            <label className="flex items-center gap-2 pt-1 text-[12px] font-medium text-[#475569]">
+              <input type="checkbox" name="short" className="h-4 w-4 rounded border-[#CBD5E1]" /> Also generate a short link
+            </label>
+            <button type="submit" className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-[#2563EB] text-[12px] font-semibold text-white hover:bg-[#1D4ED8]">
+              Generate link <ArrowRight size={13} aria-hidden />
+            </button>
+          </div>
+        </form>
+      </div>
     </div>
   );
 }

@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { BottomNav, TopNav } from "@/components/dashboard/dashboard-nav";
+import { NotificationBell } from "@/components/dashboard/notification-bell";
 import { DashboardSignOut } from "@/components/dashboard/sign-out";
 import { getSession } from "@/server/auth";
+import { getNotifications, unreadNotificationCount } from "@/server/publisher";
 
 export const metadata: Metadata = {
   title: { default: "Dashboard", template: "%s · LeadXMedia" },
@@ -15,6 +17,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   // Advertisers and publishers share this shell; the page below renders the role's workspace.
   const role = session.user.role ?? "PUBLISHER";
+  const isPublisher = role !== "ADVERTISER";
   const name = session.user.name?.trim() || session.user.email || "Publisher";
   const firstName = name.split(" ")[0] || name;
   const initials = name
@@ -23,6 +26,20 @@ export default async function DashboardLayout({ children }: { children: React.Re
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase())
     .join("");
+
+  let notifications: Awaited<ReturnType<typeof getNotifications>> = [];
+  let unread = 0;
+  if (isPublisher) {
+    try {
+      [notifications, unread] = await Promise.all([
+        getNotifications(session.user.id, 8),
+        unreadNotificationCount(session.user.id),
+      ]);
+    } catch {
+      notifications = [];
+      unread = 0;
+    }
+  }
 
   return (
     <div className="min-h-dvh bg-white text-[#0F172A]">
@@ -42,6 +59,18 @@ export default async function DashboardLayout({ children }: { children: React.Re
           </div>
 
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
+            {isPublisher ? (
+              <NotificationBell
+                items={notifications.map((item) => ({
+                  id: item.id,
+                  title: item.title,
+                  body: item.body,
+                  read: item.read,
+                  createdAt: item.createdAt.toISOString(),
+                }))}
+                unread={unread}
+              />
+            ) : null}
             <div className="hidden text-right sm:block">
               <p className="max-w-[160px] truncate text-[12px] font-semibold text-[#0F172A]">{firstName}</p>
               <p className="text-[10px] font-semibold tracking-[0.08em] text-[#64748B] uppercase">

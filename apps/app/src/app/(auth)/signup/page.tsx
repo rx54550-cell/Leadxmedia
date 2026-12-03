@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 export default async function SignupPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; email?: string; message?: string; role?: string }>;
+  searchParams: Promise<{ next?: string; email?: string; message?: string; role?: string; ref?: string }>;
 }) {
   const sp = await searchParams;
   // No default destination: after signup the chosen account type decides between /dashboard and
@@ -42,6 +42,7 @@ export default async function SignupPage({
         captcha={captchaFor(h)}
         via={isAppHost(h) ? undefined : env.APP_URL}
         role={sp.role === "advertiser" ? "advertiser" : "publisher"}
+        referrer={sp.ref ?? ""}
       />
     </AuthShell>
   );

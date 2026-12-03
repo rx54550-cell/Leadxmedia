@@ -117,7 +117,18 @@ export function classifyFraud(input: {
 export type TrackInput = {
   userId: string;
   offerId: string;
+  /** Explicit click id from a generated /r/<click_id> link. */
+  clickId?: string | null;
+  linkId?: string | null;
   subId?: string | null;
+  sub1?: string | null;
+  sub2?: string | null;
+  sub3?: string | null;
+  sub4?: string | null;
+  sub5?: string | null;
+  trafficSource?: string | null;
+  creative?: string | null;
+  landingPage?: string | null;
   ip: string | null;
   userAgent: string | null;
   country: string | null;
@@ -139,17 +150,28 @@ export function countryFromHeaders(headers: Headers): string | null {
   return /^[A-Z]{2}$/.test(value) ? value : null;
 }
 
-function destinationFor(raw: string, clickId: string | null, subId: string | null): string | null {
+function destinationFor(raw: string, clickId: string | null, subs: (string | null | undefined)[]): string | null {
   try {
     const url = new URL(raw);
     if (url.protocol !== "http:" && url.protocol !== "https:") return null;
     if (clickId) url.searchParams.set("subId", clickId);
-    if (subId) url.searchParams.set("sub1", subId.slice(0, 120));
+    subs.forEach((value, index) => {
+      const clean = value?.trim().slice(0, 120);
+      if (clean) url.searchParams.set(`sub${index + 1}`, clean);
+    });
     return url.toString();
   } catch {
     return null;
   }
 }
+
+const allSubs = (input: TrackInput) => [
+  input.sub1 ?? input.subId,
+  input.sub2,
+  input.sub3,
+  input.sub4,
+  input.sub5,
+];
 
 const fraudClickId = () => createId("frd");
 
@@ -195,7 +217,7 @@ export async function recordClick(input: TrackInput): Promise<TrackResult> {
 
   if (!row) return { ok: false, error: "Offer or publisher not found", status: 404 };
 
-  const fallbackDestination = destinationFor(row.offer.trackingUrl, null, input.subId ?? null);
+  const fallbackDestination = destinationFor(row.offer.trackingUrl, null, allSubs(input));
   if (!fallbackDestination) return { ok: false, error: "Offer destination unavailable", status: 502 };
 
   const signal = classifyFraud({
@@ -215,8 +237,8 @@ export async function recordClick(input: TrackInput): Promise<TrackResult> {
     return { ok: true, counted: false, clickId, destination: fallbackDestination, reason: signal.reason };
   }
 
-  const clickId = createId("clk");
-  const destination = destinationFor(row.offer.trackingUrl, clickId, input.subId ?? null);
+  const clickId = input.clickId?.trim() || createId("clk");
+  const destination = destinationFor(row.offer.trackingUrl, clickId, allSubs(input));
   if (!destination) return { ok: false, error: "Offer destination unavailable", status: 502 };
 
   try {
@@ -260,7 +282,16 @@ export async function recordClick(input: TrackInput): Promise<TrackResult> {
         ip: input.ip,
         userAgent: input.userAgent?.slice(0, 500) ?? null,
         country: input.country,
-        subId: input.subId?.slice(0, 120) || null,
+        subId: (input.sub1 ?? input.subId)?.slice(0, 120) || null,
+        sub1: input.sub1?.slice(0, 120) || null,
+        sub2: input.sub2?.slice(0, 120) || null,
+        sub3: input.sub3?.slice(0, 120) || null,
+        sub4: input.sub4?.slice(0, 120) || null,
+        sub5: input.sub5?.slice(0, 120) || null,
+        trafficSource: input.trafficSource?.slice(0, 40) || null,
+        creative: input.creative?.slice(0, 80) || null,
+        landingPage: input.landingPage?.slice(0, 200) || null,
+        linkId: input.linkId ?? null,
       });
       return { counted: true as const, clickId };
     });

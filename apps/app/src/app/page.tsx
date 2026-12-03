@@ -18,6 +18,7 @@ import {
 } from "@leadxmedia/ui/icons";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import {
   ObjectionBar,
   StarterKitPopup,
@@ -1128,7 +1129,9 @@ function FinalCta() {
   );
 }
 
-export default function Home() {
+export default async function Home({ searchParams }: { searchParams: Promise<{ ref?: string }> }) {
+  const sp = await searchParams;
+  if (sp.ref) redirect(`/signup?ref=${encodeURIComponent(sp.ref)}`);
   const organizationSchema = {
     "@context": "https://schema.org",
     "@type": "Organization",
