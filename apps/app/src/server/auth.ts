@@ -189,6 +189,11 @@ export const auth = betterAuth({
     enabled: true,
     window: 60,
     max: 30,
+    // Five account creations per IP per hour. This overrides better-auth's short default rule
+    // for /sign-up, and the shared Postgres storage counts across all app replicas.
+    customRules: {
+      "/sign-up/email": { window: 3600, max: 5 },
+    },
     // shared across replicas (Postgres by default, see ratelimit.ts)
     customStorage: {
       consume: async (key, rule) => {

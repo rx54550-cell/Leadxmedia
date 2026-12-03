@@ -2,6 +2,7 @@ import { Badge, EmptyState, StatusBadge } from "@leadxmedia/ui";
 import { Store } from "@leadxmedia/ui/icons";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Logo } from "@/components/logo";
 import { rateLabel } from "@/lib/program-labels";
 import { onColor } from "@/server/ai/brand";
@@ -30,6 +31,9 @@ export default async function NetworkPage({
 }) {
   const sp = await searchParams;
   const u = await currentUser();
+  // Offers are for signed-in publishers: a visitor from the homepage's "View Offers" joins first,
+  // then lands back here. The signup page shows the reason for the detour.
+  if (!u) redirect("/signup?message=offers");
   const [rows, categories] = await Promise.all([
     listMarketplace({ category: sp.category, type: sp.type }, u?.id),
     marketplaceCategories(),
