@@ -38,8 +38,8 @@ export default async function AdvertiserDashboardPage() {
         title="Dashboard"
         subtitle="Prepaid balance, campaign pacing and the latest account activity."
         action={
-          <Link href="/advertiser/reports" className={buttonSecondary}>
-            View reports <ArrowUpRight size={14} aria-hidden />
+          <Link href="/advertiser/campaigns" className={buttonSecondary}>
+            View campaigns <ArrowUpRight size={14} aria-hidden />
           </Link>
         }
       />

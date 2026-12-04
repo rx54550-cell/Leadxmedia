@@ -7,6 +7,7 @@ import { Check, ChevronLeft, ChevronRight, Copy, Upload, X } from "@leadxmedia/u
 import type { AdvertiserGeoPayout, AdvertiserPayoutType } from "@leadxmedia/db";
 import { submitCampaignAction, testPostbackAction, uploadCreativeAction } from "../actions";
 import {
+  buttonDark,
   buttonPrimary,
   buttonSecondary,
   card,
@@ -934,7 +935,7 @@ export function CampaignWizard({
           <div className="flex items-center gap-2">
             <span className="mr-2 hidden text-[11px] text-[#9CA3AF] sm:inline">Step {step} of 6</span>
             {step < 6 ? (
-              <button type="button" className={buttonPrimary} onClick={next}>
+              <button type="button" className={step === 5 ? buttonDark : buttonPrimary} onClick={next}>
                 Continue <ChevronRight size={14} aria-hidden />
               </button>
             ) : (

@@ -9,7 +9,13 @@ import { buttonPrimary, buttonSecondary, ErrorBanner, input, label } from "./ui"
 const METHODS = ["bKash", "Nagad", "USDT", "Payoneer", "Wise", "Bank"] as const;
 type Method = (typeof METHODS)[number];
 
-export function AddFundsButton({ className = "" }: { className?: string }) {
+export function AddFundsButton({
+  className = "",
+  variant = "primary",
+}: {
+  className?: string;
+  variant?: "primary" | "outline";
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [method, setMethod] = useState<Method>("bKash");
@@ -29,7 +35,7 @@ export function AddFundsButton({ className = "" }: { className?: string }) {
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className={`${buttonPrimary} ${className}`}>
+      <button type="button" onClick={() => setOpen(true)} className={`${variant === "outline" ? buttonSecondary : buttonPrimary} ${className}`}>
         Add Funds
       </button>
       {open ? (

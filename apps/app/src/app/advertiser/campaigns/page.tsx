@@ -6,7 +6,6 @@ import { requireAdvertiser } from "../_lib/session";
 import { listCampaigns } from "@/server/advertiser";
 import { CampaignRowActions } from "../_components/campaign-row-actions";
 import {
-  buttonPrimary,
   buttonSecondary,
   card,
   EmptyState,
@@ -41,7 +40,7 @@ export default async function AdvertiserCampaignsPage({
         title="Campaigns"
         subtitle="Every offer, its review state, spend and budget cap."
         action={
-          <Link href="/advertiser/campaigns/new" className={buttonPrimary}>
+          <Link href="/advertiser/campaigns/new" className={buttonSecondary}>
             <Plus size={15} aria-hidden /> Create Offer
           </Link>
         }

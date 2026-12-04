@@ -11,13 +11,17 @@ import {
   Users,
 } from "@leadxmedia/ui/icons";
 
+/**
+ * Sections that are not part of Phase 1 are listed but disabled, so the panel
+ * never sends an advertiser to a 404. They turn into links as each phase ships.
+ */
 const ITEMS = [
-  { href: "/advertiser/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/advertiser/campaigns", label: "Campaigns", icon: Megaphone },
-  { href: "/advertiser/reports", label: "Reports", icon: ChartLine },
-  { href: "/advertiser/publishers", label: "Publishers", icon: Users },
-  { href: "/advertiser/billing", label: "Billing", icon: Receipt },
-  { href: "/advertiser/settings", label: "Settings", icon: Settings2 },
+  { href: "/advertiser/dashboard", label: "Dashboard", icon: LayoutDashboard, ready: true },
+  { href: "/advertiser/campaigns", label: "Campaigns", icon: Megaphone, ready: true },
+  { href: "/advertiser/reports", label: "Reports", icon: ChartLine, ready: true },
+  { href: "/advertiser/publishers", label: "Publishers", icon: Users, ready: true },
+  { href: "/advertiser/billing", label: "Billing", icon: Receipt, ready: true },
+  { href: "/advertiser/settings", label: "Settings", icon: Settings2, ready: false },
 ];
 
 function isActive(pathname: string, href: string) {
@@ -31,6 +35,19 @@ export function AdvertiserNav({ mobile = false }: { mobile?: boolean }) {
     return (
       <nav className="flex items-center gap-1 overflow-x-auto border-b border-[#E5E7EB] bg-white px-3 py-2 lg:hidden">
         {ITEMS.map((item) => {
+          if (!item.ready) {
+            return (
+              <span
+                key={item.href}
+                aria-disabled="true"
+                title="Available in a later phase"
+                className="inline-flex shrink-0 cursor-not-allowed items-center gap-1.5 rounded-lg px-3 py-2 text-[12px] font-medium text-[#9CA3AF]"
+              >
+                <item.icon size={15} aria-hidden />
+                {item.label}
+              </span>
+            );
+          }
           const active = isActive(pathname, item.href);
           return (
             <Link
@@ -53,6 +70,22 @@ export function AdvertiserNav({ mobile = false }: { mobile?: boolean }) {
     <aside className="fixed top-16 bottom-0 left-0 z-20 hidden w-60 flex-col border-r border-[#E5E7EB] bg-white lg:flex">
       <nav className="flex-1 space-y-1 px-3 py-4">
         {ITEMS.map((item) => {
+          if (!item.ready) {
+            return (
+              <span
+                key={item.href}
+                aria-disabled="true"
+                title="Available in a later phase"
+                className="flex cursor-not-allowed items-center gap-2.5 rounded-lg px-3 py-2.5 text-[13px] font-medium text-[#9CA3AF]"
+              >
+                <item.icon size={17} aria-hidden />
+                {item.label}
+                <span className="ml-auto rounded bg-[#F3F4F6] px-1.5 py-0.5 text-[9px] font-semibold tracking-[0.04em] text-[#6B7280] uppercase">
+                  Soon
+                </span>
+              </span>
+            );
+          }
           const active = isActive(pathname, item.href);
           return (
             <Link

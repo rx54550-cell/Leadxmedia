@@ -6,6 +6,8 @@ export const buttonPrimary =
   "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[#2563EB] px-3.5 text-[12px] font-semibold text-white transition-colors hover:bg-[#1D4ED8] disabled:cursor-not-allowed disabled:opacity-50";
 export const buttonSecondary =
   "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[#D1D5DB] bg-white px-3.5 text-[12px] font-semibold text-[#0F2340] transition-colors hover:bg-[#F9FAFB] disabled:cursor-not-allowed disabled:opacity-50";
+export const buttonDark =
+  "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-[#0F2340] px-3.5 text-[12px] font-semibold text-white transition-colors hover:bg-[#1A3357] disabled:cursor-not-allowed disabled:opacity-50";
 export const buttonQuiet =
   "inline-flex h-8 items-center justify-center gap-1 rounded-md px-2 text-[12px] font-medium text-[#4B5563] transition-colors hover:bg-[#F3F4F6] hover:text-[#0F2340]";
 export const input =
@@ -68,19 +70,21 @@ export function EmptyState({
   href,
   cta,
   secondary,
+  ctaVariant = "secondary",
 }: {
   title: string;
   body: string;
   href?: string;
   cta?: string;
   secondary?: ReactNode;
+  ctaVariant?: "primary" | "secondary";
 }) {
   return (
     <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-[#D1D5DB] bg-[#FCFCFD] px-6 py-14 text-center">
       <p className="text-[14px] font-semibold text-[#0F2340]">{title}</p>
       <p className="mt-1 max-w-md text-[12px] leading-5 text-[#6B7280]">{body}</p>
       {href && cta ? (
-        <Link href={href} className={`${buttonPrimary} mt-4`}>
+        <Link href={href} className={`${ctaVariant === "primary" ? buttonPrimary : buttonSecondary} mt-4`}>
           {cta}
         </Link>
       ) : null}

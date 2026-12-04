@@ -6,6 +6,7 @@ import { ensureAdvertiserAccount, runAdvertiserMaintenance } from "@/server/adve
 import { AddFundsButton } from "./_components/add-funds";
 import { AdvertiserNav } from "./_components/nav";
 import { AdvertiserSignOut } from "./_components/sign-out";
+import { VerifyBanner } from "./_components/verify-banner";
 import { buttonPrimary, money } from "./_components/ui";
 
 export const metadata: Metadata = {
@@ -43,7 +44,10 @@ export default async function AdvertiserLayout({ children }: { children: React.R
   const verified = Boolean(account?.domainVerifiedAt && account?.companyName);
 
   return (
-    <div className="min-h-dvh bg-white text-[#0F2340] [font-family:var(--font-inter),Inter,system-ui,sans-serif]">
+    <div
+      className="min-h-dvh bg-white text-[#0F2340]"
+      style={{ fontFamily: "'Inter Variable', Inter, system-ui, sans-serif" }}
+    >
       <header className="sticky top-0 z-40 border-b border-[#E5E7EB] bg-white">
         <div className="flex h-16 items-center gap-3 px-3 sm:px-5">
           <Link href="/advertiser/dashboard" className="flex shrink-0 items-center gap-2.5" aria-label="Advertiser dashboard">
@@ -75,7 +79,7 @@ export default async function AdvertiserLayout({ children }: { children: React.R
               </div>
             </div>
 
-            <AddFundsButton />
+            <AddFundsButton variant="outline" />
             <Link href="/advertiser/campaigns/new" className={buttonPrimary}>
               Create Offer
             </Link>
@@ -100,15 +104,13 @@ export default async function AdvertiserLayout({ children }: { children: React.R
       <div className="lg:pl-60">
         <main className="mx-auto w-full max-w-[1440px] px-3 py-5 pb-20 sm:px-5 lg:px-7 lg:py-7">
           {!verified && role === "ADVERTISER" ? (
-            <div className="mb-5 flex flex-col gap-2 rounded-lg border border-[#FDE68A] bg-[#FFFBEB] px-4 py-3 text-[12px] leading-5 text-[#92400E] sm:flex-row sm:items-center sm:justify-between">
-              <span>
-                Company verification is required before an offer can go live. Add your website and verify the TXT
-                record.
-              </span>
-              <Link href="/advertiser/settings" className="shrink-0 font-semibold text-[#92400E] underline underline-offset-2">
-                Open settings
-              </Link>
-            </div>
+            <VerifyBanner
+              companyName={account?.companyName ?? ""}
+              website={account?.website ?? ""}
+              domain={account?.domain ?? ""}
+              token={account?.domainToken ?? ""}
+              lastError={account?.domainLastError ?? ""}
+            />
           ) : null}
           {children}
         </main>
