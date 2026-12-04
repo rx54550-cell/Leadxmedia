@@ -286,7 +286,12 @@ export function MarketingLoginForm({
       ) : null}
 
       <div className="mt-5 border-t border-[#EEF2F7] pt-4">
-        <p className="text-center text-[12px] text-[#64748B]">
+        <p className="text-center text-[11px] text-[#64748B]">
+          <Link href="/advertiser/login" className="font-semibold text-[#15803D] hover:underline">
+            Advertiser? Login here
+          </Link>
+        </p>
+        <p className="mt-2 text-center text-[12px] text-[#64748B]">
           {twoFactor ? (
             <Link href="/login" className="font-semibold text-[#15803D] hover:underline">
               Back to login

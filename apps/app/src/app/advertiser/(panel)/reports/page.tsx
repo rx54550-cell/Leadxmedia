@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { requireAdvertiser } from "../_lib/session";
+import { requireAdvertiser } from "../../_lib/session";
 import { getAdvertiserReport, type ReportGroup, type ReportRange } from "@/server/advertiser";
-import { ReportReversal } from "../_components/report-reversal";
+import { ReportReversal } from "../../_components/report-reversal";
 import {
   buttonSecondary,
   card,
@@ -15,7 +15,7 @@ import {
   percent,
   tableCell,
   tableHead,
-} from "../_components/ui";
+} from "../../_components/ui";
 
 export const metadata: Metadata = { title: "Reports" };
 export const dynamic = "force-dynamic";

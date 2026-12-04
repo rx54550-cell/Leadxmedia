@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { requireAdvertiser } from "../_lib/session";
+import { requireAdvertiser } from "../../_lib/session";
 import { LOW_BALANCE_THRESHOLD, listAdvertiserInvoices, runAdvertiserMaintenance } from "@/server/advertiser";
-import { AddFundsButton } from "../_components/add-funds";
+import { AddFundsButton } from "../../_components/add-funds";
 import {
   buttonSecondary,
   card,
@@ -12,7 +12,7 @@ import {
   StatusBadge,
   tableCell,
   tableHead,
-} from "../_components/ui";
+} from "../../_components/ui";
 
 export const metadata: Metadata = { title: "Billing" };
 export const dynamic = "force-dynamic";

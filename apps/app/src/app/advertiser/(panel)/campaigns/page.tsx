@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Plus } from "@leadxmedia/ui/icons";
 import { ADVERTISER_CAMPAIGN_STATUSES } from "@leadxmedia/db";
-import { requireAdvertiser } from "../_lib/session";
+import { requireAdvertiser } from "../../_lib/session";
 import { listCampaigns } from "@/server/advertiser";
-import { CampaignRowActions } from "../_components/campaign-row-actions";
+import { CampaignRowActions } from "../../_components/campaign-row-actions";
 import {
   buttonSecondary,
   card,
@@ -17,7 +17,7 @@ import {
   SuccessBanner,
   tableCell,
   tableHead,
-} from "../_components/ui";
+} from "../../_components/ui";
 
 export const metadata: Metadata = { title: "Campaigns" };
 export const dynamic = "force-dynamic";

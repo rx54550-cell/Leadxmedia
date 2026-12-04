@@ -1013,7 +1013,7 @@ function Advertisers() {
                 Get high-quality traffic from publishers worldwide. Only pay for real results.
               </p>
               <Link
-                href="/signup"
+                href="/advertiser/signup"
                 aria-label="Start advertising with LeadXMedia"
                 data-track="advertiser-signup"
                 className="mt-8 inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-white px-7 text-[14px] font-semibold text-[#0B1A33] transition-colors hover:bg-[#F1F5F9]"

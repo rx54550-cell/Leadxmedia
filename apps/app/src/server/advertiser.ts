@@ -297,6 +297,10 @@ export async function syncCampaignApprovals(advertiserId: string): Promise<numbe
     where ac.advertiser_id = ${advertiserId}
       and ac.status = 'PENDING_REVIEW'
       and exists (
+        select 1 from advertiser_account aa
+        where aa.user_id = ac.advertiser_id and aa.domain_verified_at is not null
+      )
+      and exists (
         select 1 from cpa_offer o
         where o.id = ac.offer_id and o.is_approved = true and o.is_active = true
       )

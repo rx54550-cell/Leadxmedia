@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { requireAdvertiser } from "../_lib/session";
+import { requireAdvertiser } from "../../_lib/session";
 import { listAdvertiserPublishers } from "@/server/advertiser";
-import { PublisherRowActions } from "../_components/publisher-row-actions";
+import { PublisherRowActions } from "../../_components/publisher-row-actions";
 import {
   card,
   EmptyState,
@@ -14,7 +14,7 @@ import {
   StatusBadge,
   tableCell,
   tableHead,
-} from "../_components/ui";
+} from "../../_components/ui";
 
 export const metadata: Metadata = { title: "Publishers" };
 export const dynamic = "force-dynamic";

@@ -12,7 +12,7 @@ import { CookieBanner } from "./cookie-banner";
 
 export const NAV = [
   { href: "/network", label: "Offers" },
-  { href: "/signup", label: "Advertisers" },
+  { href: "/advertiser/signup", label: "Advertisers" },
   { href: "/#payouts", label: "Payouts" },
   { href: "/login", label: "Login" },
 ] as const;
@@ -39,7 +39,7 @@ const FOOTER_COLS = [
     title: "Company",
     links: [
       { href: "/contact", label: "Contact us" },
-      { href: "/#advertisers", label: "Advertise with us" },
+      { href: "/advertiser/signup", label: "Advertise with us" },
       { href: "/network", label: "Browse offers" },
     ],
   },

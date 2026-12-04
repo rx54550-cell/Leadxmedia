@@ -1777,6 +1777,11 @@ export const advertiserAccount = pgTable(
     companyName: text("company_name").notNull().default(""),
     website: text("website").notNull().default(""),
     domain: text("domain").notNull().default(""),
+    /** Contact details captured at advertiser signup. */
+    country: text("country").notNull().default(""),
+    phone: text("phone").notNull().default(""),
+    /** Signup targets: Products, GEOs, Conversion and/or Budget. */
+    whatToPromote: jsonb("what_to_promote").$type<string[]>().notNull().default([]),
     /** TXT record value the advertiser publishes at _leadx-verification.<domain>. */
     domainToken: text("domain_token").notNull(),
     domainVerifiedAt: ts("domain_verified_at"),

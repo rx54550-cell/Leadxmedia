@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight, Clock } from "@leadxmedia/ui/icons";
-import { requireAdvertiser } from "../_lib/session";
+import { requireAdvertiser } from "../../_lib/session";
 import { getAdvertiserDashboard } from "@/server/advertiser";
-import { PerformanceChart } from "../_components/performance-chart";
+import { PerformanceChart } from "../../_components/performance-chart";
 import {
   buttonSecondary,
   card,
@@ -15,7 +15,7 @@ import {
   percent,
   relativeTime,
   StatusBadge,
-} from "../_components/ui";
+} from "../../_components/ui";
 
 export const metadata: Metadata = { title: "Dashboard" };
 export const dynamic = "force-dynamic";

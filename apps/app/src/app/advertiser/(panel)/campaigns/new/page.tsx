@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { randomString } from "@/lib/id";
-import { requireAdvertiser } from "../../_lib/session";
+import { requireAdvertiser } from "../../../_lib/session";
 import { ADVERTISER_VERTICALS, ensureAdvertiserAccount, listDraftCreatives } from "@/server/advertiser";
-import { CampaignWizard } from "../../_components/campaign-wizard";
-import { PageHeader } from "../../_components/ui";
+import { CampaignWizard } from "../../../_components/campaign-wizard";
+import { PageHeader } from "../../../_components/ui";
 
 export const metadata: Metadata = { title: "Create Offer" };
 export const dynamic = "force-dynamic";

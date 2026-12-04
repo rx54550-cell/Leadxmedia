@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ADVERTISER_VERTICALS, getAdvertiserCampaign } from "@/server/advertiser";
-import { requireAdvertiser } from "../../../_lib/session";
-import { CampaignEditForm } from "../../../_components/campaign-edit-form";
-import { PageHeader, buttonSecondary } from "../../../_components/ui";
+import { requireAdvertiser } from "../../../../_lib/session";
+import { CampaignEditForm } from "../../../../_components/campaign-edit-form";
+import { PageHeader, buttonSecondary } from "../../../../_components/ui";
 
 export const metadata: Metadata = { title: "Edit campaign" };
 export const dynamic = "force-dynamic";

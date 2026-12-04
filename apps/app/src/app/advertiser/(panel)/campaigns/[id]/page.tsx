@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getAdvertiserCampaign } from "@/server/advertiser";
-import { requireAdvertiser } from "../../_lib/session";
-import { CampaignDetailActions } from "../../_components/campaign-detail-actions";
+import { requireAdvertiser } from "../../../_lib/session";
+import { CampaignDetailActions } from "../../../_components/campaign-detail-actions";
 import {
   buttonSecondary,
   card,
@@ -16,7 +16,7 @@ import {
   StatusBadge,
   tableCell,
   tableHead,
-} from "../../_components/ui";
+} from "../../../_components/ui";
 
 export const metadata: Metadata = { title: "Campaign" };
 export const dynamic = "force-dynamic";

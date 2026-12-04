@@ -19,10 +19,15 @@ export async function saveSignupRole(role: SignupRole) {
   }
   const session = await getSession();
   if (!session) return { ok: false as const, error: "Please sign in again." };
-  await db()
+  const expected = role === "advertiser" ? "ADVERTISER" : "PUBLISHER";
+  const [updated] = await db()
     .update(user)
-    .set({ role: role === "advertiser" ? "ADVERTISER" : "PUBLISHER" })
-    .where(eq(user.id, session.user.id));
+    .set({ role: expected })
+    .where(eq(user.id, session.user.id))
+    .returning({ role: user.role });
+  if (!updated || updated.role !== expected) {
+    return { ok: false as const, error: "Could not save account type. Please try again." };
+  }
   return { ok: true as const };
 }
 

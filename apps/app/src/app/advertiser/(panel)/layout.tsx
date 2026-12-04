@@ -3,11 +3,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getSession } from "@/server/auth";
 import { ensureAdvertiserAccount, runAdvertiserMaintenance } from "@/server/advertiser";
-import { AddFundsButton } from "./_components/add-funds";
-import { AdvertiserNav } from "./_components/nav";
-import { AdvertiserSignOut } from "./_components/sign-out";
-import { VerifyBanner } from "./_components/verify-banner";
-import { buttonPrimary, money } from "./_components/ui";
+import { AddFundsButton } from "../_components/add-funds";
+import { AdvertiserNav } from "../_components/nav";
+import { AdvertiserSignOut } from "../_components/sign-out";
+import { VerifyBanner } from "../_components/verify-banner";
+import { buttonPrimary, money } from "../_components/ui";
 
 export const metadata: Metadata = {
   title: { default: "Advertiser", template: "%s · LeadXMedia Advertiser" },
@@ -17,9 +17,9 @@ export const dynamic = "force-dynamic";
 
 export default async function AdvertiserLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
-  if (!session) redirect("/login?next=%2Fadvertiser%2Fdashboard");
+  if (!session) redirect("/advertiser/login");
   const role = session.user.role ?? "PUBLISHER";
-  if (role !== "ADVERTISER" && role !== "ADMIN") redirect("/dashboard");
+  if (role !== "ADVERTISER" && role !== "ADMIN") redirect("/advertiser");
 
   let account: Awaited<ReturnType<typeof ensureAdvertiserAccount>> | null = null;
   try {

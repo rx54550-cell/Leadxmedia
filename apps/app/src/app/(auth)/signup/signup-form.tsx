@@ -178,9 +178,21 @@ export function SignupForm({
       return;
     }
 
-    const saved = await saveSignupRole(role).catch(() => ({ ok: false as const }));
+    const saved = await saveSignupRole(role).catch(() => ({
+      ok: false as const,
+      error: "Could not save account type. Please try again.",
+    }));
     if (referrer) await claimSignupReferral(referrer).catch(() => undefined);
     if (!saved.ok) {
+      // Never route an advertiser applicant into the publisher dashboard because the role write
+      // failed. The account exists, but we stop here instead of silently downgrading it.
+      if (role === "advertiser") {
+        await authClient.signOut().catch(() => undefined);
+        resetCaptcha();
+        setLoading(false);
+        setFormError(saved.error || "Could not save account type. Please try again.");
+        return;
+      }
       toast.error("Your account is ready, but we couldn't save your account type. You can choose it later.");
     }
     toast.success(
@@ -521,8 +533,8 @@ export function SignupForm({
               Joining as a publisher instead?
             </Link>
           ) : (
-            <Link href="/signup?role=advertiser" className="hover:text-[#64748B]">
-              Advertiser? Create a business account
+            <Link href="/advertiser/signup" className="hover:text-[#64748B]">
+              Advertiser? Apply here
               <ArrowRight size={10} className="ml-0.5 inline-block" aria-hidden />
             </Link>
           )}
