@@ -1,4 +1,4 @@
-import { ArrowRight, Menu } from "@leadxmedia/ui/icons";
+import { ArrowRight, Menu } from "@leadxmedia/ui/icons-marketing";
 import Link from "next/link";
 import { CookieBanner } from "./cookie-banner";
 

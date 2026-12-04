@@ -15,15 +15,12 @@ import {
   Users,
   Wallet,
   type Icon,
-} from "@leadxmedia/ui/icons";
+} from "@leadxmedia/ui/icons-marketing";
 import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import {
-  ObjectionBar,
-  StarterKitPopup,
-  TrustTestimonials,
-} from "@/components/marketing/home-experience";
+import { ObjectionBar, TrustTestimonials } from "@/components/marketing/home-experience";
+import { LazyStarterKitPopup } from "@/components/marketing/lazy-starter-kit";
 import { SiteFooter, SiteHeader } from "@/components/marketing/site";
 import { SITE_URL } from "@/lib/site";
 
@@ -1184,7 +1181,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ r
         <FinalCta />
       </main>
       <SiteFooter />
-      <StarterKitPopup />
+      <LazyStarterKitPopup />
     </div>
   );
 }

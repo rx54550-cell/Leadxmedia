@@ -8,6 +8,7 @@
     ".": "./src/index.tsx",
     "./styles.css": "./src/styles.css",
     "./icons": "./src/icons.tsx",
+    "./icons-marketing": "./src/icons-marketing.tsx",
     "./mascot": "./src/mascot.tsx"
   },
   "scripts": {

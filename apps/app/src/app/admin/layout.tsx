@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { requireAdmin } from "@/server/admin";
 import { emailProblems } from "@/server/admin-data";
 import { db } from "@/server/db";
+import { TooltipProvider } from "@leadxmedia/ui";
 import { AdminShell } from "./shell";
 
 export const metadata: Metadata = { title: "Admin", robots: { index: false, follow: false } };
@@ -31,8 +32,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       .where(and(eq(webhookDelivery.status, "failed"), gte(webhookDelivery.createdAt, new Date(now - DAY)))),
   ]);
   return (
-    <AdminShell email={u.email} alerts={{ emails, jobs: jobs?.n ?? 0, webhooks: hooks?.n ?? 0 }}>
-      {children}
-    </AdminShell>
+    <TooltipProvider delayDuration={300}>
+      <AdminShell email={u.email} alerts={{ emails, jobs: jobs?.n ?? 0, webhooks: hooks?.n ?? 0 }}>
+        {children}
+      </AdminShell>
+    </TooltipProvider>
   );
 }
