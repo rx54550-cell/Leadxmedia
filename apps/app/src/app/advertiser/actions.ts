@@ -19,8 +19,10 @@ import {
   updateAdvertiserCampaign,
   updateAdvertiserCompany,
   verifyAdvertiserDomain,
+  ensureAdvertiserAccount,
 } from "@/server/advertiser";
 import { requireAdmin, requireAdvertiser } from "./_lib/session";
+import { approvalFor } from "./_lib/approval";
 
 type Fail = { ok: false; error: string };
 const failure = (error: string): Fail => ({ ok: false, error });
@@ -90,6 +92,10 @@ export async function submitCampaignAction(input: CampaignActionInput) {
       targetGeos: input.targetGeos.map((value) => value.toUpperCase()),
       geoPayouts: input.geoPayouts.map((row) => ({ ...row, country: row.country.toUpperCase() })),
     });
+    const account = await ensureAdvertiserAccount(session.user.id);
+    if (!account.domainVerifiedAt) return failure("Verify Website first to create Campaign");
+    const approval = await approvalFor(session.user.id);
+    if (approval.status !== "approved") return failure("Awaiting Admin Approval. We review in 24-48h.");
     const result = await createAdvertiserCampaign(session.user.id, parsed);
     revalidatePath("/advertiser", "layout");
     revalidatePath("/advertiser/campaigns");
@@ -317,7 +323,7 @@ export async function updateCompanyAction(input: { companyName: string; website:
       .parse(input);
     const account = await updateAdvertiserCompany(session.user.id, parsed);
     revalidatePath("/advertiser", "layout");
-    revalidatePath("/advertiser/settings");
+    revalidatePath("/advertiser/settings/verification");
     return { ok: true as const, verified: Boolean(account.domainVerifiedAt) };
   } catch (error) {
     if (error instanceof z.ZodError) return failure(error.issues[0]?.message ?? "Check the company details.");
@@ -330,7 +336,7 @@ export async function verifyDomainAction() {
     const session = await requireAdvertiser();
     const result = await verifyAdvertiserDomain(session.user.id);
     revalidatePath("/advertiser", "layout");
-    revalidatePath("/advertiser/settings");
+    revalidatePath("/advertiser/settings/verification");
     if (!result.ok) return failure(result.error);
     return { ok: true as const, domain: result.domain };
   } catch (error) {

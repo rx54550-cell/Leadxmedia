@@ -21,7 +21,7 @@ const ITEMS = [
   { href: "/advertiser/reports", label: "Reports", icon: ChartLine, ready: true },
   { href: "/advertiser/publishers", label: "Publishers", icon: Users, ready: true },
   { href: "/advertiser/billing", label: "Billing", icon: Receipt, ready: true },
-  { href: "/advertiser/settings", label: "Settings", icon: Settings2, ready: false },
+  { href: "/advertiser/settings/verification", label: "Settings", icon: Settings2, ready: true },
 ];
 
 function isActive(pathname: string, href: string) {

@@ -62,6 +62,7 @@ export function CampaignWizard({
   verticals,
   companyName,
   verified,
+  adminStatus,
   balance,
   initialCreatives,
 }: {
@@ -70,6 +71,7 @@ export function CampaignWizard({
   verticals: readonly string[];
   companyName: string;
   verified: boolean;
+  adminStatus: "pending" | "approved" | "rejected";
   balance: number;
   initialCreatives: CreativeView[];
 }) {
@@ -309,10 +311,35 @@ export function CampaignWizard({
     }
   };
 
-  const ready = verified && companyName.trim().length > 0;
+  const ready = verified && adminStatus === "approved" && companyName.trim().length > 0;
 
   return (
     <div>
+      {!verified ? (
+        <div className="mb-4 flex flex-col gap-3 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-[12px] font-semibold text-[#B42318]">Verify Website first to create Campaign</p>
+            <p className="mt-0.5 text-[11px] leading-4 text-[#6B7280]">
+              Publish the TXT record on your company domain, then check verification.
+            </p>
+          </div>
+          <Link href="/advertiser/settings/verification" className={`${buttonPrimary} shrink-0`}>
+            Go to Verify
+          </Link>
+        </div>
+      ) : adminStatus !== "approved" ? (
+        <div className="mb-4 flex flex-col gap-3 rounded-xl border border-[#FEDF89] bg-[#FFFAEB] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="text-[12px] font-semibold text-[#B54708]">Awaiting Admin Approval. We review in 24-48h.</p>
+            <p className="mt-0.5 text-[11px] leading-4 text-[#6B7280]">
+              Your website is verified. An administrator must approve the account before offers can be submitted.
+            </p>
+          </div>
+          <a href="mailto:support@leadxmedia.com" className={`${buttonSecondary} shrink-0`}>
+            Contact Support
+          </a>
+        </div>
+      ) : null}
       <div className={`${card} mb-4 overflow-x-auto p-2`}>
         <ol className="flex min-w-[680px] items-center">
           {STEPS.map((label, index) => {
@@ -925,6 +952,13 @@ export function CampaignWizard({
               . Escrow after submit:{" "}
               <span className="font-semibold text-[#0F2340]">{money(Number(totalBudget) || 0)}</span>.
             </div>
+            {!ready ? (
+              <p className="text-[11px] font-medium text-[#B42318]">
+                {!verified
+                  ? "Verify Website first to create Campaign"
+                  : "Awaiting Admin Approval. We review in 24-48h."}
+              </p>
+            ) : null}
           </div>
         ) : null}
 

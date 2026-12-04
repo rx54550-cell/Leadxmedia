@@ -103,15 +103,7 @@ export default async function AdvertiserLayout({ children }: { children: React.R
 
       <div className="lg:pl-60">
         <main className="mx-auto w-full max-w-[1440px] px-3 py-5 pb-20 sm:px-5 lg:px-7 lg:py-7">
-          {!verified && role === "ADVERTISER" ? (
-            <VerifyBanner
-              companyName={account?.companyName ?? ""}
-              website={account?.website ?? ""}
-              domain={account?.domain ?? ""}
-              token={account?.domainToken ?? ""}
-              lastError={account?.domainLastError ?? ""}
-            />
-          ) : null}
+          {!verified && role === "ADVERTISER" ? <VerifyBanner /> : null}
           {children}
         </main>
       </div>
