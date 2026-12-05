@@ -1214,6 +1214,39 @@ export type CpaPayoutMethod = (typeof CPA_PAYOUT_METHODS)[number];
 export const CPA_PAYOUT_STATUSES = ["PENDING", "APPROVED", "PAID", "REJECTED"] as const;
 export type CpaPayoutStatus = (typeof CPA_PAYOUT_STATUSES)[number];
 
+/* ------------------------------------------------------------------ admin console (Phase 1) */
+
+/** Staff roles for the admin console. ADMIN_EMAILS owners are always SUPER_ADMIN. */
+export const ADMIN_CONSOLE_ROLES = [
+  "SUPER_ADMIN",
+  "ADMIN",
+  "FINANCE",
+  "SUPPORT",
+  "AFFILIATE_MANAGER",
+  "ADVERTISER_MANAGER",
+] as const;
+export type AdminConsoleRole = (typeof ADMIN_CONSOLE_ROLES)[number];
+
+export const ADMIN_ACCOUNT_STATUSES = ["ACTIVE", "SUSPENDED", "BANNED", "BLACKLISTED"] as const;
+export type AdminAccountStatus = (typeof ADMIN_ACCOUNT_STATUSES)[number];
+
+export const PUBLISHER_GROUPS = ["NEW", "TRUSTED", "VIP", "RISKY", "BLACKLISTED"] as const;
+export type PublisherGroup = (typeof PUBLISHER_GROUPS)[number];
+
+export const OFFER_PAYOUT_MODELS = ["CPA", "CPL", "CPI", "CPS", "CPC", "REVSHARE", "HYBRID"] as const;
+export type OfferPayoutModel = (typeof OFFER_PAYOUT_MODELS)[number];
+
+export const OFFER_STATUSES = ["DRAFT", "PENDING", "APPROVED", "PAUSED", "ARCHIVED", "REJECTED"] as const;
+export type OfferStatus = (typeof OFFER_STATUSES)[number];
+
+export const OFFER_VISIBILITIES = ["PUBLIC", "PRIVATE", "REQUEST"] as const;
+export type OfferVisibility = (typeof OFFER_VISIBILITIES)[number];
+
+/** One conversion goal inside an offer. `payout` is what the publisher earns, `revenue` what the advertiser pays. */
+export type OfferGoal = { name: string; payout: number; revenue: number };
+/** A banner, landing page or email swipe attached to an offer. */
+export type OfferCreative = { type: "BANNER" | "LANDING" | "EMAIL"; name: string; url: string };
+
 /** A network offer: what a publisher sends traffic to and what it pays per conversion. */
 export const cpaOffer = pgTable(
   "cpa_offer",
@@ -1245,6 +1278,34 @@ export const cpaOffer = pgTable(
     isFastPay: boolean("is_fast_pay").notNull().default(false),
     /** Only reachable through a content locker. */
     isLockerOnly: boolean("is_locker_only").notNull().default(false),
+    /** Stable public slug used in smartlinks and reporting. */
+    slug: text("slug").notNull().default(""),
+    payoutModel: text("payout_model").$type<OfferPayoutModel>().notNull().default("CPA"),
+    /** What the advertiser pays the network per conversion. Margin = advertiserRevenue - payout. */
+    advertiserRevenue: doublePrecision("advertiser_revenue").notNull().default(0),
+    /** Targeted countries; empty means the single `country` column applies. */
+    geos: jsonb("geos").$type<string[]>().notNull().default([]),
+    os: text("os").notNull().default("All"),
+    carrier: text("carrier").notNull().default("All"),
+    allowedTraffic: text("allowed_traffic").notNull().default(""),
+    prohibitedTraffic: text("prohibited_traffic").notNull().default(""),
+    /** Multi-goal offers; the first goal is the default payout. */
+    goals: jsonb("goals").$type<OfferGoal[]>().notNull().default([]),
+    totalCap: integer("total_cap"),
+    perPublisherCap: integer("per_publisher_cap"),
+    budget: doublePrecision("budget").notNull().default(0),
+    scheduleStart: ts("schedule_start"),
+    scheduleEnd: ts("schedule_end"),
+    /** Allowed hours in UTC, e.g. ["09:00-17:00"]. Empty means all day. */
+    dayParting: jsonb("day_parting").$type<string[]>().notNull().default([]),
+    visibility: text("visibility").$type<OfferVisibility>().notNull().default("PUBLIC"),
+    /** Approval workflow: advertisers create DRAFT/PENDING offers; admins move them to APPROVED. */
+    status: text("status").$type<OfferStatus>().notNull().default("APPROVED"),
+    smartLink: boolean("smart_link").notNull().default(false),
+    creatives: jsonb("creatives").$type<OfferCreative[]>().notNull().default([]),
+    notes: text("notes").notNull().default(""),
+    managerId: text("manager_id"),
+    updatedAt: updated(),
     createdAt: created(),
   },
   (t) => [
@@ -1792,6 +1853,21 @@ export const advertiserAccount = pgTable(
     /** Funds reserved against submitted/live campaign budgets. */
     escrow: doublePrecision("escrow").notNull().default(0),
     lowBalanceNotifiedAt: ts("low_balance_notified_at"),
+    /* ---- admin console fields ---- */
+    skype: text("skype").notNull().default(""),
+    telegram: text("telegram").notNull().default(""),
+    /** PREPAID spends the wallet down; POSTPAID can run up to creditLimit before invoicing. */
+    billingType: text("billing_type").$type<"PREPAID" | "POSTPAID">().notNull().default("PREPAID"),
+    creditLimit: doublePrecision("credit_limit").notNull().default(0),
+    /** Staff member who owns this account (admin_users.user_id). */
+    managerId: text("manager_id"),
+    status: text("status").$type<AdminAccountStatus>().notNull().default("ACTIVE"),
+    privateNotes: text("private_notes").notNull().default(""),
+    kycStatus: text("kyc_status").notNull().default("NOT_SUBMITTED"),
+    kycCompanyDoc: text("kyc_company_doc").notNull().default(""),
+    kycIdentityDoc: text("kyc_identity_doc").notNull().default(""),
+    kycNote: text("kyc_note").notNull().default(""),
+    suspendedReason: text("suspended_reason").notNull().default(""),
     createdAt: created(),
     updatedAt: updated(),
   },
@@ -2010,3 +2086,139 @@ export type AdvertiserPublisherAgreement = typeof advertiserPublisherAgreement.$
 export type AdvertiserPostbackTest = typeof advertiserPostbackTest.$inferSelect;
 export type AdvertiserReversal = typeof advertiserReversal.$inferSelect;
 export type AdvertiserActivity = typeof advertiserActivity.$inferSelect;
+
+/* ------------------------------------------------------------------ admin console (Phase 1) */
+
+/**
+ * Staff membership in the admin console. A user listed in ADMIN_EMAILS is implicitly SUPER_ADMIN;
+ * this table lets the owner grant narrower roles without touching the env allowlist.
+ */
+export const adminUsers = pgTable("admin_users", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  role: text("role").$type<AdminConsoleRole>().notNull().default("SUPPORT"),
+  /** Extra permission keys on top of the role's matrix (never removes a grant). */
+  permissions: jsonb("permissions").$type<string[]>().notNull().default([]),
+  active: boolean("active").notNull().default(true),
+  twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
+  lastLoginAt: ts("last_login_at"),
+  createdAt: created(),
+  updatedAt: updated(),
+});
+
+/** Every privileged change made in the admin console. Append-only. */
+export const adminAuditLog = pgTable(
+  "admin_audit_log",
+  {
+    id: text("id").primaryKey(),
+    actorId: text("actor_id").references(() => user.id, { onDelete: "set null" }),
+    actorEmail: text("actor_email").notNull().default(""),
+    /** e.g. advertiser.approve, publisher.status, offer.update, export.csv */
+    action: text("action").notNull(),
+    targetType: text("target_type").notNull().default(""),
+    targetId: text("target_id").notNull().default(""),
+    detail: jsonb("detail").$type<Record<string, unknown>>().notNull().default({}),
+    ip: text("ip"),
+    createdAt: created(),
+  },
+  (t) => [
+    index("admin_audit_actor_created").on(t.actorId, t.createdAt),
+    index("admin_audit_action_created").on(t.action, t.createdAt),
+    index("admin_audit_target").on(t.targetType, t.targetId),
+  ],
+);
+
+/** Admin-managed publisher profile. Preferences stay in publisher_settings; this is the staff view. */
+export const publisherAccount = pgTable(
+  "publisher_account",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .unique()
+      .references(() => user.id, { onDelete: "cascade" }),
+    companyName: text("company_name").notNull().default(""),
+    website: text("website").notNull().default(""),
+    country: text("country").notNull().default(""),
+    phone: text("phone").notNull().default(""),
+    skype: text("skype").notNull().default(""),
+    telegram: text("telegram").notNull().default(""),
+    trafficSource: text("traffic_source").notNull().default(""),
+    primaryGeo: text("primary_geo").notNull().default(""),
+    vertical: text("vertical").notNull().default(""),
+    experience: text("experience").notNull().default(""),
+    group: text("group").$type<PublisherGroup>().notNull().default("NEW"),
+    /** 0 (clean) to 100 (fraud). Drives the fraud review queue, never an automatic ban. */
+    riskScore: integer("risk_score").notNull().default(0),
+    status: text("status").$type<AdminAccountStatus>().notNull().default("ACTIVE"),
+    managerId: text("manager_id"),
+    privateNotes: text("private_notes").notNull().default(""),
+    holdPayout: boolean("hold_payout").notNull().default(false),
+    referralCode: text("referral_code").notNull().default(""),
+    referredBy: text("referred_by"),
+    kycStatus: text("kyc_status").notNull().default("NOT_SUBMITTED"),
+    kycDocument: text("kyc_document").notNull().default(""),
+    kycIdentityDoc: text("kyc_identity_doc").notNull().default(""),
+    kycNote: text("kyc_note").notNull().default(""),
+    suspendedReason: text("suspended_reason").notNull().default(""),
+    approvalStatus: text("approval_status").$type<"PENDING" | "APPROVED" | "REJECTED">().notNull().default("PENDING"),
+    approvalReason: text("approval_reason").notNull().default(""),
+    approvedAt: ts("approved_at"),
+    createdAt: created(),
+    updatedAt: updated(),
+  },
+  (t) => [
+    index("publisher_account_status").on(t.status),
+    index("publisher_account_group").on(t.group),
+    index("publisher_account_geo").on(t.primaryGeo),
+  ],
+);
+
+/** A publisher asking for access to a REQUEST-visibility offer. */
+export const offerAccessRequest = pgTable(
+  "offer_access_request",
+  {
+    id: text("id").primaryKey(),
+    offerId: text("offer_id")
+      .notNull()
+      .references(() => cpaOffer.id, { onDelete: "cascade" }),
+    publisherId: text("publisher_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    status: text("status").$type<"PENDING" | "APPROVED" | "REJECTED">().notNull().default("PENDING"),
+    note: text("note").notNull().default(""),
+    reviewedBy: text("reviewed_by"),
+    reviewedAt: ts("reviewed_at"),
+    createdAt: created(),
+  },
+  (t) => [
+    uniqueIndex("offer_access_request_pair").on(t.offerId, t.publisherId),
+    index("offer_access_request_status").on(t.status),
+  ],
+);
+
+/** Per-publisher override of an offer's payout and the network's revenue on it. */
+export const publisherOfferPayout = pgTable(
+  "publisher_offer_payout",
+  {
+    id: text("id").primaryKey(),
+    publisherId: text("publisher_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    offerId: text("offer_id")
+      .notNull()
+      .references(() => cpaOffer.id, { onDelete: "cascade" }),
+    payout: doublePrecision("payout").notNull(),
+    revenue: doublePrecision("revenue").notNull().default(0),
+    createdAt: created(),
+    updatedAt: updated(),
+  },
+  (t) => [uniqueIndex("publisher_offer_payout_pair").on(t.publisherId, t.offerId)],
+);
+
+export type AdminUser = typeof adminUsers.$inferSelect;
+export type AdminAuditLog = typeof adminAuditLog.$inferSelect;
+export type PublisherAccount = typeof publisherAccount.$inferSelect;
+export type OfferAccessRequest = typeof offerAccessRequest.$inferSelect;
+export type PublisherOfferPayout = typeof publisherOfferPayout.$inferSelect;

@@ -9,6 +9,8 @@ import {
   Layers,
   LayoutDashboard,
   Mail,
+  Megaphone,
+  ShieldCheck,
   Store,
   Users,
   UsersRound,
@@ -40,9 +42,18 @@ export function AdminShell({
     {
       label: "Business",
       items: [
-        ["/admin", "Overview", LayoutDashboard],
+        ["/admin/dashboard", "Dashboard", LayoutDashboard],
+        ["/admin", "Overview", Store],
         ["/admin/revenue", "Revenue", Coins],
-        ["/admin/workspaces", "Workspaces", Store],
+        ["/admin/workspaces", "Workspaces", Layers],
+      ],
+    },
+    {
+      label: "Network",
+      items: [
+        ["/admin/advertisers", "Advertisers", UsersRound],
+        ["/admin/publishers", "Publishers", Users],
+        ["/admin/offers", "Offers", Megaphone],
       ],
     },
     {
@@ -56,6 +67,7 @@ export function AdminShell({
       label: "Operations",
       items: [
         ["/admin/payouts", "Payouts", Wallet],
+        ["/admin/audit", "Audit log", ShieldCheck],
         ["/admin/emails", "Emails", Mail, alerts.emails],
         ["/admin/jobs", "Jobs", Layers, alerts.jobs],
         ["/admin/webhooks", "Webhooks", Webhook, alerts.webhooks],

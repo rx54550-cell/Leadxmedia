@@ -1,0 +1,2 @@
+ALTER TABLE "publisher_account" ADD COLUMN "approval_status" text DEFAULT 'PENDING' NOT NULL;--> statement-breakpoint
+ALTER TABLE "publisher_account" ADD COLUMN "approval_reason" text DEFAULT '' NOT NULL;
