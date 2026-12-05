@@ -1,62 +1,111 @@
-import { advertiserAccount, user } from "@leadxmedia/db";
-import { desc, eq } from "drizzle-orm";
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/page";
-import { approvalsFor } from "@/app/advertiser/_lib/approval";
-import { requireAdmin } from "@/server/admin";
-import { db } from "@/server/db";
+import { canAdmin, requireAdminPermission } from "@/server/admin-rbac";
+import { advertiserFacets, listAdvertisers } from "@/server/admin-advertisers";
+import { AdminToolbar } from "../_components/toolbar";
 import { AdvertisersTable } from "./table";
 
 export const metadata: Metadata = { title: "Advertisers · Admin" };
 export const dynamic = "force-dynamic";
 
-/** Every advertiser account: verification, approval and the signup answers the owner needs to judge it. */
-export default async function AdminAdvertisersPage() {
-  await requireAdmin();
-  const rows = await db()
-    .select({
-      userId: advertiserAccount.userId,
-      companyName: advertiserAccount.companyName,
-      website: advertiserAccount.website,
-      domain: advertiserAccount.domain,
-      country: advertiserAccount.country,
-      phone: advertiserAccount.phone,
-      whatToPromote: advertiserAccount.whatToPromote,
-      domainVerifiedAt: advertiserAccount.domainVerifiedAt,
-      createdAt: advertiserAccount.createdAt,
-      email: user.email,
-      name: user.name,
-    })
-    .from(advertiserAccount)
-    .innerJoin(user, eq(user.id, advertiserAccount.userId))
-    .orderBy(desc(advertiserAccount.createdAt));
+const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
 
-  const approvals = await approvalsFor(rows.map((row) => row.userId));
+export default async function AdminAdvertisersPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const ctx = await requireAdminPermission("advertiser.read");
+  const sp = await searchParams;
+  const filters = {
+    q: first(sp.q),
+    status: first(sp.status),
+    geo: first(sp.geo),
+    billing: first(sp.billing),
+    manager: first(sp.manager),
+  };
+  const [rows, facets] = await Promise.all([listAdvertisers(filters), advertiserFacets()]);
+  const managerMap = new Map(facets.managers.map((m) => [m.id, m.label]));
+  const qs = new URLSearchParams(
+    Object.entries(filters).filter(([, v]) => v) as [string, string][],
+  ).toString();
 
   return (
     <>
       <PageHeader
         title="Advertisers"
-        description="Verify the website first, then approve the account. Only approved advertisers can submit offers."
+        description="Verify the website, approve the account, assign a manager and keep KYC on file. Only approved advertisers can submit offers."
+      />
+      <AdminToolbar
+        action="/admin/advertisers"
+        q={filters.q}
+        searchPlaceholder="Company, email, domain…"
+        exportHref={`/admin/advertisers/export${qs ? `?${qs}` : ""}`}
+        filters={[
+          {
+            name: "status",
+            label: "Status",
+            value: filters.status,
+            options: [
+              { value: "", label: "All statuses" },
+              { value: "pending", label: "Pending approval" },
+              { value: "approved", label: "Approved" },
+              { value: "rejected", label: "Rejected" },
+              { value: "ACTIVE", label: "Account active" },
+              { value: "SUSPENDED", label: "Suspended" },
+              { value: "BANNED", label: "Banned" },
+              { value: "BLACKLISTED", label: "Blacklisted" },
+            ],
+          },
+          {
+            name: "geo",
+            label: "GEO",
+            value: filters.geo,
+            options: [{ value: "", label: "All GEOs" }, ...facets.countries.map((c) => ({ value: c, label: c }))],
+          },
+          {
+            name: "billing",
+            label: "Billing",
+            value: filters.billing,
+            options: [
+              { value: "", label: "All billing" },
+              { value: "PREPAID", label: "Prepaid" },
+              { value: "POSTPAID", label: "Postpaid" },
+            ],
+          },
+          {
+            name: "manager",
+            label: "Manager",
+            value: filters.manager,
+            options: [{ value: "", label: "All managers" }, ...facets.managers.map((m) => ({ value: m.id, label: m.label }))],
+          },
+        ]}
       />
       <AdvertisersTable
-        rows={rows.map((row) => {
-          const approval = approvals.get(row.userId);
-          return {
-            userId: row.userId,
-            companyName: row.companyName,
-            website: row.website,
-            email: row.email,
-            country: row.country,
-            phone: row.phone,
-            whatToPromote: row.whatToPromote ?? [],
-            signupDate: row.createdAt.toISOString(),
-            verified: Boolean(row.domainVerifiedAt),
-            domain: row.domain,
-            status: approval?.status ?? "pending",
-            reason: approval?.reason ?? "",
-          };
-        })}
+        canWrite={canAdmin(ctx, "advertiser.write")}
+        managerMap={Object.fromEntries(managerMap)}
+        rows={rows.map((r) => ({
+          userId: r.userId,
+          companyName: r.companyName,
+          website: r.website,
+          domain: r.domain,
+          email: r.email,
+          name: r.name ?? "",
+          country: r.country,
+          phone: r.phone,
+          skype: r.skype,
+          telegram: r.telegram,
+          balance: r.balance,
+          escrow: r.escrow,
+          billingType: r.billingType,
+          creditLimit: r.creditLimit,
+          managerId: r.managerId ?? "",
+          accountStatus: r.status,
+          kycStatus: r.kycStatus,
+          signupDate: r.createdAt.toISOString(),
+          approval: r.approval,
+          reason: r.approvalReason,
+        }))}
       />
     </>
   );
