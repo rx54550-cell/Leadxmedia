@@ -194,8 +194,8 @@ export default async function AdminPublisherDetail({ params }: { params: Promise
                   {offers.map((o) => <option key={o.id} value={o.id}>{o.name} (default ${o.payout})</option>)}
                 </select>
               </label>
-              <Field label="Publisher payout (USD)" name="payout" type="number" />
-              <Field label="Advertiser revenue (USD)" name="revenue" type="number" />
+              <Field label="Publisher payout (USD)" name="payout" type="number" step="0.01" min="0" inputMode="decimal" />
+              <Field label="Advertiser revenue (USD)" name="revenue" type="number" step="0.01" min="0" inputMode="decimal" />
             </div>
           </ActionForm>
         ) : null}

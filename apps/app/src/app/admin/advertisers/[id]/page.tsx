@@ -104,7 +104,7 @@ export default async function AdminAdvertiserDetail({ params }: { params: Promis
               <Field label="Skype" name="skype" defaultValue={a.skype} />
               <Field label="Telegram" name="telegram" defaultValue={a.telegram} />
               <Select label="Billing type" name="billingType" defaultValue={a.billingType} options={[{ value: "PREPAID", label: "Prepaid" }, { value: "POSTPAID", label: "Postpaid" }]} />
-              <Field label="Credit limit (USD)" name="creditLimit" type="number" defaultValue={a.creditLimit} />
+              <Field label="Credit limit (USD)" name="creditLimit" type="number" step="0.01" min="0" inputMode="decimal" defaultValue={a.creditLimit} />
               <Select label="Manager" name="managerId" defaultValue={a.managerId ?? ""} options={[{ value: "", label: "Unassigned" }, ...managers.map((m) => ({ value: m.id, label: m.label }))]} />
             </div>
             <div className="mt-3">

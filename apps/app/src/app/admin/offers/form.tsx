@@ -91,9 +91,33 @@ export function OfferForm({
             defaultValue={values.payoutModel}
             options={["CPA", "CPL", "CPI", "CPS", "CPC", "REVSHARE", "HYBRID"].map((t) => ({ value: t, label: t }))}
           />
-          <Field label="Publisher payout (USD)" name="payout" type="number" defaultValue={values.payout} />
-          <Field label="Advertiser revenue (USD)" name="advertiserRevenue" type="number" defaultValue={values.advertiserRevenue} />
-          <Field label="Budget (USD)" name="budget" type="number" defaultValue={values.budget} />
+          <Field
+            label="Publisher payout (USD)"
+            name="payout"
+            type="number"
+            step="0.01"
+            min="0"
+            inputMode="decimal"
+            defaultValue={values.payout}
+          />
+          <Field
+            label="Advertiser revenue (USD)"
+            name="advertiserRevenue"
+            type="number"
+            step="0.01"
+            min="0"
+            inputMode="decimal"
+            defaultValue={values.advertiserRevenue}
+          />
+          <Field
+            label="Budget (USD)"
+            name="budget"
+            type="number"
+            step="0.01"
+            min="0"
+            inputMode="decimal"
+            defaultValue={values.budget}
+          />
           <Select
             label="Manager"
             name="managerId"
@@ -126,9 +150,35 @@ export function OfferForm({
           <Select label="Device" name="device" defaultValue={values.device} options={["iOS", "Android", "Desktop", "All"].map((d) => ({ value: d, label: d }))} />
           <Field label="OS" name="os" defaultValue={values.os} placeholder="All" />
           <Field label="Carrier" name="carrier" defaultValue={values.carrier} placeholder="All" />
-          <Field label="Daily cap" name="cap" type="number" defaultValue={values.cap ?? ""} />
-          <Field label="Total cap" name="totalCap" type="number" defaultValue={values.totalCap ?? ""} />
-          <Field label="Per-publisher cap" name="perPublisherCap" type="number" defaultValue={values.perPublisherCap ?? ""} />
+          <Field
+            label="Daily cap (conversions)"
+            name="cap"
+            type="number"
+            step="0.01"
+            min="0"
+            inputMode="decimal"
+            hint="Whole conversions; decimals are rounded."
+            defaultValue={values.cap ?? ""}
+          />
+          <Field
+            label="Total cap (conversions)"
+            name="totalCap"
+            type="number"
+            step="0.01"
+            min="0"
+            inputMode="decimal"
+            hint="Whole conversions; decimals are rounded."
+            defaultValue={values.totalCap ?? ""}
+          />
+          <Field
+            label="Per-publisher cap (conversions)"
+            name="perPublisherCap"
+            type="number"
+            step="1"
+            min="0"
+            inputMode="numeric"
+            defaultValue={values.perPublisherCap ?? ""}
+          />
           <Field label="Schedule start" name="scheduleStart" type="datetime-local" defaultValue={localDateTime(values.scheduleStart)} />
           <Field label="Schedule end" name="scheduleEnd" type="datetime-local" defaultValue={localDateTime(values.scheduleEnd)} />
           <Field label="Day parting (UTC, comma separated)" name="dayParting" defaultValue={values.dayParting.join(", ")} placeholder="09:00-17:00" />
