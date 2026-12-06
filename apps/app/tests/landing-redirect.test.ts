@@ -7,11 +7,10 @@ const request = (path: string, cookie?: string) =>
     headers: { host: "localhost:3000", ...(cookie ? { cookie } : {}) },
   });
 
-describe("homepage redirect", () => {
-  it("sends a signed-in visitor to /dashboard, never the retired /app route", async () => {
+describe("homepage never redirects", () => {
+  it("renders the landing page for a signed-in visitor instead of redirecting to /app", async () => {
     const res = await proxy(request("/", "better-auth.session_token=abc"));
-    expect(res.status).toBe(307);
-    expect(res.headers.get("location")).toBe("http://localhost:3000/dashboard");
+    expect(res.headers.get("location")).toBeNull();
   });
 
   it("keeps the landing page public for anonymous visitors", async () => {
