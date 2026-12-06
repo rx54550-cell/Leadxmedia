@@ -64,6 +64,8 @@
     "src/app/api/postback/route.ts",
     "src/components/dashboard/dashboard-nav.tsx",
     "src/app/advertiser/(panel)/reports/export/route.ts",
-    "src/app/admin/shell.tsx"
+    "src/app/admin/shell.tsx",
+    "src/proxy.ts",
+    "src/app/app/page.tsx"
   ]
 }
