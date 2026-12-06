@@ -21,8 +21,13 @@ export type AdminPermission =
   | "publisher.write"
   | "offer.read"
   | "offer.write"
+  | "tracking.read"
+  | "tracking.write"
+  | "report.read"
   | "finance.read"
   | "finance.write"
+  | "compliance.read"
+  | "compliance.write"
   | "audit.read"
   | "team.write"
   | "system.write";
@@ -35,8 +40,13 @@ const ALL: AdminPermission[] = [
   "publisher.write",
   "offer.read",
   "offer.write",
+  "tracking.read",
+  "tracking.write",
+  "report.read",
   "finance.read",
   "finance.write",
+  "compliance.read",
+  "compliance.write",
   "audit.read",
   "team.write",
   "system.write",
@@ -45,10 +55,54 @@ const ALL: AdminPermission[] = [
 export const ADMIN_ROLE_MATRIX: Record<AdminConsoleRole, AdminPermission[]> = {
   SUPER_ADMIN: ALL,
   ADMIN: ALL.filter((p) => p !== "system.write"),
-  FINANCE: ["dashboard.read", "advertiser.read", "publisher.read", "offer.read", "finance.read", "finance.write", "audit.read"],
-  SUPPORT: ["dashboard.read", "advertiser.read", "publisher.read", "offer.read", "audit.read"],
-  AFFILIATE_MANAGER: ["dashboard.read", "publisher.read", "publisher.write", "offer.read", "finance.read", "audit.read"],
-  ADVERTISER_MANAGER: ["dashboard.read", "advertiser.read", "advertiser.write", "offer.read", "offer.write", "finance.read", "audit.read"],
+  FINANCE: [
+    "dashboard.read",
+    "advertiser.read",
+    "publisher.read",
+    "offer.read",
+    "tracking.read",
+    "report.read",
+    "finance.read",
+    "finance.write",
+    "compliance.read",
+    "audit.read",
+  ],
+  SUPPORT: [
+    "dashboard.read",
+    "advertiser.read",
+    "publisher.read",
+    "offer.read",
+    "tracking.read",
+    "report.read",
+    "compliance.read",
+    "audit.read",
+  ],
+  AFFILIATE_MANAGER: [
+    "dashboard.read",
+    "publisher.read",
+    "publisher.write",
+    "offer.read",
+    "tracking.read",
+    "tracking.write",
+    "report.read",
+    "finance.read",
+    "compliance.read",
+    "compliance.write",
+    "audit.read",
+  ],
+  ADVERTISER_MANAGER: [
+    "dashboard.read",
+    "advertiser.read",
+    "advertiser.write",
+    "offer.read",
+    "offer.write",
+    "tracking.read",
+    "report.read",
+    "finance.read",
+    "compliance.read",
+    "compliance.write",
+    "audit.read",
+  ],
 };
 
 export type AdminContext = {
