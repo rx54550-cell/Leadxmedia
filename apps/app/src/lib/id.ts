@@ -38,6 +38,8 @@ export type IdPrefix =
   | "res"
   | "msg"
   | "frd"
+  | "frc"
+  | "fap"
   | "pbl"
   | "plk"
   | "lck"

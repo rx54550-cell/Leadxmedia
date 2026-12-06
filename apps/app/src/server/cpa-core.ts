@@ -78,12 +78,12 @@ for (const range of DATACENTER_RANGES) {
   }
 }
 
-const BOT_UA =
+export const BOT_UA =
   /(bot\b|crawler|spider|headlesschrome|headless browser|phantomjs|selenium|puppeteer|playwright|lighthouse|pagespeed|pingdom|uptime|monitor(?:ing)?|facebookexternalhit|slackbot|telegrambot|discordbot|googlebot|bingbot|yandex|baiduspider|semrush|ahrefs|mj12bot|dotbot|petalbot|bytespider|applebot|ia_archiver)/i;
 
 export type FraudCheck = { reason: FraudReason; detail: string } | null;
 
-function inDatacenter(ip: string): boolean {
+export function inDatacenter(ip: string): boolean {
   const addr = ip.replace(/^::ffff:/i, "");
   const version = isIP(addr);
   return version === 4 && datacenter.check(addr, "ipv4");
