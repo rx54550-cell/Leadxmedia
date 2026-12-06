@@ -2,7 +2,9 @@
 
 import { cn } from "@leadxmedia/ui";
 import {
+  Activity,
   ArrowLeft,
+  ChartColumn,
   Coins,
   History,
   type Icon,
@@ -10,6 +12,7 @@ import {
   LayoutDashboard,
   Mail,
   Megaphone,
+  Scales,
   ShieldCheck,
   Store,
   Users,
@@ -49,6 +52,13 @@ export function AdminShell({
       ],
     },
     {
+      label: "Performance",
+      items: [
+        ["/admin/tracking", "Tracking", Activity],
+        ["/admin/reports", "Reports", ChartColumn],
+      ],
+    },
+    {
       label: "Network",
       items: [
         ["/admin/advertisers", "Advertisers", UsersRound],
@@ -67,6 +77,8 @@ export function AdminShell({
       label: "Operations",
       items: [
         ["/admin/payouts", "Payouts", Wallet],
+        ["/admin/finance", "Finance", Coins],
+        ["/admin/compliance", "Compliance", Scales],
         ["/admin/audit", "Audit log", ShieldCheck],
         ["/admin/emails", "Emails", Mail, alerts.emails],
         ["/admin/jobs", "Jobs", Layers, alerts.jobs],
@@ -156,7 +168,7 @@ export function AdminShell({
                 <span className="truncate font-medium text-fg">{current?.[1] ?? "Admin"}</span>
               </nav>
               <span className="ml-auto rounded-[4px] bg-neutral-soft px-1.5 py-0.5 text-[12px] text-neutral">
-                Read-only
+                Admin
               </span>
               <Link href="/dashboard" className="text-[13px] text-muted hover:text-fg lg:hidden">
                 Back to dashboard
