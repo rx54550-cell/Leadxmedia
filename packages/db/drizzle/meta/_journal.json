@@ -274,6 +274,13 @@
       "when": 1796487813097,
       "tag": "0038_small_mojo",
       "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1796530918608,
+      "tag": "0039_aspiring_the_initiative",
+      "breakpoints": true
     }
   ]
 }

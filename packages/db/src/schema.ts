@@ -1433,6 +1433,92 @@ export const fraudLogs = pgTable(
   ],
 );
 
+/* ------------------------------------------------------------------ 15-layer CPA fraud review */
+
+/**
+ * Score bands. Never a single-signal block: the engine caps a one-signal case below REJECT, so a
+ * publisher is only auto-rejected when at least two independent layers agree.
+ * APPROVE < 30, HOLD 30-69, REJECT >= 70.
+ */
+export const FRAUD_BANDS = ["APPROVE", "HOLD", "REJECT"] as const;
+export type FraudBand = (typeof FRAUD_BANDS)[number];
+
+/** HOLD = waiting for a human, REJECTED = rejected with a reason the publisher can appeal. */
+export const FRAUD_CASE_STATUSES = ["APPROVED", "HOLD", "REJECTED", "APPEALED", "OVERTURNED", "UPHELD"] as const;
+export type FraudCaseStatus = (typeof FRAUD_CASE_STATUSES)[number];
+
+export const FRAUD_APPEAL_STATUSES = ["PENDING", "ACCEPTED", "REJECTED"] as const;
+export type FraudAppealStatus = (typeof FRAUD_APPEAL_STATUSES)[number];
+
+export type FraudSignal = { key: string; label: string; points: number; detail: string };
+
+/**
+ * One automated review per scored conversion (or click). The raw layer hits are kept as JSON so the
+ * decision stays explainable months later even after the rules change.
+ */
+export const fraudCases = pgTable(
+  "fraud_cases",
+  {
+    id: text("id").primaryKey(),
+    /** conversion | click */
+    subjectType: text("subject_type").notNull().default("conversion"),
+    /** Id of the conversion/click that was scored. Kept polymorphic, so not an FK. */
+    subjectId: text("subject_id").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    offerId: text("offer_id").references(() => cpaOffer.id, { onDelete: "set null" }),
+    clickId: text("click_id"),
+    /** 0 (clean) to 100 (fraud). */
+    score: integer("score").notNull().default(0),
+    band: text("band").$type<FraudBand>().notNull().default("HOLD"),
+    status: text("status").$type<FraudCaseStatus>().notNull().default("HOLD"),
+    /** Every layer that fired, with the points and the human-readable evidence. */
+    signals: jsonb("signals").$type<FraudSignal[]>().notNull().default([]),
+    /** Copy of the strongest signal, used as the appeal-facing rejection reason. */
+    primaryReason: text("primary_reason").notNull().default(""),
+    decisionReason: text("decision_reason"),
+    decidedBy: text("decided_by"),
+    decidedAt: ts("decided_at"),
+    createdAt: created(),
+    updatedAt: updated(),
+  },
+  (t) => [
+    uniqueIndex("fraud_cases_subject_unique").on(t.subjectType, t.subjectId),
+    index("fraud_cases_user_created").on(t.userId, t.createdAt),
+    index("fraud_cases_band_status").on(t.band, t.status),
+    index("fraud_cases_status_created").on(t.status, t.createdAt),
+  ],
+);
+
+/** A publisher's challenge to a rejection. One open appeal per case; history is preserved. */
+export const fraudAppeals = pgTable(
+  "fraud_appeals",
+  {
+    id: text("id").primaryKey(),
+    caseId: text("case_id")
+      .notNull()
+      .references(() => fraudCases.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    message: text("message").notNull(),
+    status: text("status").$type<FraudAppealStatus>().notNull().default("PENDING"),
+    resolutionNote: text("resolution_note"),
+    resolvedBy: text("resolved_by"),
+    resolvedAt: ts("resolved_at"),
+    createdAt: created(),
+  },
+  (t) => [
+    index("fraud_appeals_case").on(t.caseId),
+    index("fraud_appeals_user_created").on(t.userId, t.createdAt),
+    index("fraud_appeals_status_created").on(t.status, t.createdAt),
+  ],
+);
+
+export type FraudCase = typeof fraudCases.$inferSelect;
+export type FraudAppeal = typeof fraudAppeals.$inferSelect;
+
 export const AUDIT_ACTIONS = [
   "payout_request",
   "conversion",
