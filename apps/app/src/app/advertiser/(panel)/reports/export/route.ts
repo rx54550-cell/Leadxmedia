@@ -29,16 +29,18 @@ export async function GET(request: Request) {
 
   const report = await getAdvertiserReport(session.user.id, range, group);
   const column = COLUMNS[group];
-  const rows = report.rows.map((row) => ({
-    [column]: row.label,
-    Clicks: row.clicks,
-    Leads: row.leads,
-    "CR %": row.cr.toFixed(2),
-    "eCPA USD": row.ecpa.toFixed(2),
-    "Cost USD": row.cost.toFixed(2),
-    "Fraud Score %": row.fraudScore.toFixed(2),
-  }));
-
-  const csv = toCsv(rows, [column, "Clicks", "Leads", "CR %", "eCPA USD", "Cost USD", "Fraud Score %"]);
-  return csvResponse(csv, `leadxmedia-report-${group}-${range}.csv`);
+  const headers = [column, "Clicks", "Leads", "CR %", "eCPA USD", "Cost USD", "Fraud Score %"];
+  const csv = toCsv(
+    headers,
+    report.rows.map((row) => [
+      row.label,
+      row.clicks,
+      row.leads,
+      row.cr.toFixed(2),
+      row.ecpa.toFixed(2),
+      row.cost.toFixed(2),
+      row.fraudScore.toFixed(2),
+    ]),
+  );
+  return csvResponse(`leadxmedia-report-${group}-${range}.csv`, csv);
 }

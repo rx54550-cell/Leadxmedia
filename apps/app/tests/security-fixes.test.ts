@@ -65,7 +65,7 @@ describe("TRUSTED_PROXY_CIDRS typos", () => {
 
 describe("CSV formula guard", () => {
   it("quotes a bare carriage return so it can't start a new row", () => {
-    const csv = toCsv([{ name: "Bob\r=HYPERLINK(1)" }]);
+    const csv = toCsv(["name"], [["Bob\r=HYPERLINK(1)"]]);
     expect(csv.split("\n")[1]).toBe('"Bob\r=HYPERLINK(1)"');
   });
 });

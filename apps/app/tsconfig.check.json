@@ -33,6 +33,7 @@
     "src/app/admin/offers/export/route.ts",
     "src/app/admin/audit/page.tsx",
     "src/app/admin/audit/export/route.ts",
+    "src/app/advertiser/(panel)/reports/export/route.ts",
     "src/app/admin/shell.tsx"
   ]
 }
