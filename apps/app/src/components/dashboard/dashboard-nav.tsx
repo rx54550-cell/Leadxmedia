@@ -7,6 +7,7 @@ import {
   Link2,
   Search,
   Settings2,
+  ShieldAlert,
   Sparkles,
   Wallet,
   type Icon,
@@ -34,6 +35,7 @@ function navItems(role: string): NavItem[] {
     ...(role === "ADVERTISER"
       ? []
       : [
+          { href: "/dashboard/fraud", label: "Fraud review", icon: ShieldAlert },
           { href: "/dashboard/support", label: "Support", icon: Headset },
           { href: "/dashboard/settings", label: "Settings", icon: Settings2 },
         ]),

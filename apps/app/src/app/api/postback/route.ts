@@ -10,10 +10,11 @@ import {
 } from "@leadxmedia/db";
 import { and, eq, gte, sql } from "drizzle-orm";
 import { timingSafeEqual } from "node:crypto";
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { createId } from "@/lib/id";
 import { db } from "@/server/db";
 import { writeAudit, writePostbackLog } from "@/server/cpa-core";
+import { scoreConversion } from "@/server/fraud-engine";
 import { sendConversionWebhook } from "@/server/publisher";
 
 export const dynamic = "force-dynamic";
@@ -343,6 +344,12 @@ async function networkPostback(input: {
 
     await log(clickId, row.click.userId, row.offer.id, raw, outcome.status.toLowerCase());
     if (!outcome.duplicate) {
+      // Run after the response so a slow fraud query can never delay the advertiser's postback.
+      after(() =>
+        scoreConversion(outcome.conversionId).catch((error) =>
+          console.error("[cpa] fraud scoring failed", outcome.conversionId, error),
+        ),
+      );
       void sendConversionWebhook(row.click.userId, {
         event: "conversion",
         conversionId: outcome.conversionId,
