@@ -28,6 +28,8 @@ export type AdminPermission =
   | "finance.write"
   | "compliance.read"
   | "compliance.write"
+  | "fraud.read"
+  | "fraud.write"
   | "audit.read"
   | "team.write"
   | "system.write";
@@ -47,6 +49,8 @@ const ALL: AdminPermission[] = [
   "finance.write",
   "compliance.read",
   "compliance.write",
+  "fraud.read",
+  "fraud.write",
   "audit.read",
   "team.write",
   "system.write",
@@ -65,6 +69,7 @@ export const ADMIN_ROLE_MATRIX: Record<AdminConsoleRole, AdminPermission[]> = {
     "finance.read",
     "finance.write",
     "compliance.read",
+    "fraud.read",
     "audit.read",
   ],
   SUPPORT: [
@@ -75,6 +80,7 @@ export const ADMIN_ROLE_MATRIX: Record<AdminConsoleRole, AdminPermission[]> = {
     "tracking.read",
     "report.read",
     "compliance.read",
+    "fraud.read",
     "audit.read",
   ],
   AFFILIATE_MANAGER: [
@@ -88,6 +94,8 @@ export const ADMIN_ROLE_MATRIX: Record<AdminConsoleRole, AdminPermission[]> = {
     "finance.read",
     "compliance.read",
     "compliance.write",
+    "fraud.read",
+    "fraud.write",
     "audit.read",
   ],
   ADVERTISER_MANAGER: [
@@ -101,6 +109,7 @@ export const ADMIN_ROLE_MATRIX: Record<AdminConsoleRole, AdminPermission[]> = {
     "finance.read",
     "compliance.read",
     "compliance.write",
+    "fraud.read",
     "audit.read",
   ],
 };

@@ -2,7 +2,7 @@
 
 import { useActionState } from "react";
 
-export type FormResult = { ok: boolean; error?: string };
+export type FormResult = { ok: boolean; error?: string; message?: string };
 export type FormAction = (prev: FormResult | null, formData: FormData) => Promise<FormResult>;
 
 /**
@@ -34,7 +34,9 @@ export function ActionForm({
         >
           {pending ? "Saving…" : submit}
         </button>
-        {state?.ok ? <span className="text-[12px] font-medium text-[#067647]">Saved</span> : null}
+        {state?.ok ? (
+          <span className="text-[12px] font-medium text-[#067647]">{state.message ?? "Saved"}</span>
+        ) : null}
         {state && !state.ok && state.error ? (
           <span className="text-[12px] font-medium text-[#B42318]">{state.error}</span>
         ) : null}
@@ -51,6 +53,10 @@ export function Field({
   type = "text",
   required,
   hint,
+  step,
+  min,
+  max,
+  inputMode,
 }: {
   label: string;
   name: string;
@@ -59,6 +65,10 @@ export function Field({
   type?: string;
   required?: boolean;
   hint?: string;
+  step?: string | number;
+  min?: string | number;
+  max?: string | number;
+  inputMode?: "decimal" | "numeric";
 }) {
   return (
     <label className="flex min-w-0 flex-col gap-1">
@@ -69,6 +79,10 @@ export function Field({
         defaultValue={defaultValue ?? ""}
         placeholder={placeholder}
         required={required}
+        step={step}
+        min={min}
+        max={max}
+        inputMode={inputMode}
         className="h-9 min-w-0 rounded-md border border-border bg-surface px-2.5 text-[13px] text-fg outline-none focus:border-border-strong"
       />
       {hint ? <span className="text-[10px] text-subtle">{hint}</span> : null}

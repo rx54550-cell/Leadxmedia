@@ -53,6 +53,16 @@
     "src/app/admin/compliance/page.tsx",
     "src/app/admin/compliance/actions.ts",
     "src/app/admin/compliance/export/route.ts",
+    "src/server/admin-fraud.ts",
+    "src/server/fraud-engine.ts",
+    "src/app/admin/fraud/page.tsx",
+    "src/app/admin/fraud/actions.ts",
+    "src/app/admin/fraud/export/route.ts",
+    "src/app/dashboard/fraud/page.tsx",
+    "src/app/dashboard/fraud/actions.ts",
+    "src/app/dashboard/fraud/appeal-form.tsx",
+    "src/app/api/postback/route.ts",
+    "src/components/dashboard/dashboard-nav.tsx",
     "src/app/advertiser/(panel)/reports/export/route.ts",
     "src/app/admin/shell.tsx"
   ]
